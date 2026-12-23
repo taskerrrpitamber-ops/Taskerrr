@@ -1,0 +1,258 @@
+# Open Questions — Taskerrr
+
+**For:** you, the project owner.
+**How to answer:** reply in chat, e.g. `Q4: bike, auto, cab` or `Q9: b`, or write under **Answer:** here.
+Every question you skip uses its **Default**, and AI agents follow that default until you change it. Answered questions move into [DECISIONS.md](DECISIONS.md).
+**★** = changes the database or the plan. Answer these first.
+
+---
+
+## A. Product and scope
+
+**Q1 ★ Name and scope.** Is "Taskerrr" the product name? Is v1 passenger rides only? The name suggests tasks or errands too.
+Default: Name is Taskerrr. v1 is passenger rides only. `rides.service_type` (default `RIDE`) is added now, so parcels or tasks can come later without a rewrite.
+**Answer (2026-12-24):** Name is Taskerrr. Launching first in Mumbai, with more services than a plain ride app (see Q5, Q8). Don't describe it as a copy of another app.
+
+**Q2 ★ Project type.** Is this a college or learning project (it's in an "EduPro" folder), or a real commercial launch?
+This decides how much legal, KYC, payout and scale work we do.
+Default: build it like a real product, but leave legal and payout automation to Phase 14.
+**Answer (2026-12-24):** Real product. Legal and payout automation in Phase 14.
+
+**Q3 Pilot city.** Default: Lucknow, as in the PDF's examples. One city first.
+**Answer (2026-12-24):** Mumbai. Mumbai-specific questions are Q60–Q62.
+
+**Q4 Vehicle types at launch.** Default: Bike, Auto, Mini cab. Sedan and SUV can be switched on later from admin.
+**Answer (2026-12-24):** Bike, Auto, Mini cab. Sedan and SUV switched on later from admin.
+
+**Q5 Not in v1?** Default: no scheduled rides, multi-stop rides, booking for someone else, rentals, parcels, intercity or shared rides.
+**Answer (2026-12-24):** All of these are IN v1: scheduled rides, multi-stop rides, booking for someone else, rentals, parcels. (Intercity and shared rides weren't mentioned, so they stay out.) Design: [V1_SERVICES.md](V1_SERVICES.md).
+
+**Q6 Customer website.** Full booking, or just info pages and app download links?
+Default: info pages + login + booking + ride history, built after the mobile apps (Phase 13).
+**Answer (2026-12-24):** As default. Built after the mobile apps (Phase 13).
+
+**Q7 Languages.** Default: English UI, with all text kept in translation files so Hindi can be added easily.
+**Answer (2026-12-24):** As default. (Marathi could be added the same way for Mumbai.)
+
+**Q8 Differentiators.** Do you already know anything that should shape the database now?
+**Answer (2026-12-24):** Yes: **Taskerrr Helper**. A helper does tasks for the customer (e.g. buys food from a particular shop and brings it). The customer pays only for the product; the helper charges for the time spent on tasks. Tasks are added while booking, and more can be added later. Design: [V1_SERVICES.md](V1_SERVICES.md) §1; questions Q40–Q54.
+
+## B. Business rules
+
+**Q9 ★ How drivers pay the platform.** (a) commission % per ride, (b) daily or weekly subscription, (c) both.
+Default: (a), with the percentage configurable per city and vehicle type. The data model leaves room for (b).
+Answer:
+
+**Q10 Payment methods at launch.** Default: cash + online (UPI and cards through Razorpay). The in-app wallet comes in Phase 6.
+Answer:
+
+**Q11 ★ Final price.** A fixed upfront quote, or recalculated from the actual distance and time?
+Default: charge the upfront quote. Recalculate only if actual distance or time is more than 20% above the estimate, or the drop location changes.
+Answer:
+
+**Q12 Surge pricing.** Manual (an admin sets the multiplier per area) or automatic (based on demand and supply)?
+Default: manual.
+Answer:
+
+**Q13 Rounding.** Default: round the final fare half-up to the nearest whole rupee.
+Answer:
+
+**Q14 Cancellation fees and penalties.** For customers who cancel late, and drivers who cancel often?
+Default: none in v1. Reasons and rates are recorded so fees can be added later.
+Answer:
+
+**Q15 Waiting charges** after the driver arrives. Default: none in v1. Arrival time is recorded.
+Answer:
+
+**Q16 ★ Driver cancels after accepting.** Auto-search for a new driver?
+Default: yes, up to 2 times, never re-offering to drivers who already declined or cancelled. After that the ride is cancelled and the customer is asked to rebook.
+Answer:
+
+**Q17 Dispatch settings.** Offer to the 5 nearest drivers at a time, a 20-second window to accept, 3 rounds at 3 / 5 / 8 km (about 1 minute in total).
+Default: yes, as written.
+Answer:
+
+**Q18 Drop location before accepting.** Should drivers see where the ride goes before they accept?
+Default: yes, the area and trip distance. The exact address after accepting.
+Answer:
+
+**Q19 Rider–driver contact.** Default: v1 shows phone numbers only during an active ride. Masked calling (a calling provider) comes before the public launch.
+Answer:
+
+**Q20 Two-way ratings.** Customers rate drivers and drivers rate customers? Default: yes.
+Answer:
+
+**Q21 Unpaid dues** (e.g. an online payment failed). Block the next booking until it's paid? Default: yes.
+Answer:
+
+**Q22 ★ Driver documents required.** Default: driving licence, vehicle RC, insurance and a profile selfie. Aadhaar or PAN only through a KYC provider (e.g. DigiLocker) later. We never store Aadhaar images ourselves.
+Answer:
+
+**Q23 Safety features in v1.** Default: SOS button (alerts admin and the emergency contact), share-trip link, ride OTP.
+Answer:
+
+**Q24 Admin roles.** One ADMIN role, or split into SUPER_ADMIN, OPS, SUPPORT and FINANCE?
+Default: one ADMIN now. The code is built so splitting later is just configuration.
+Answer:
+
+**Q25 Driver payouts.** Default: weekly. Bank transfers are done by hand and recorded in admin; automated payouts come later.
+Answer:
+
+## C. Technical
+
+**Q26 ★ Team.** Solo or a team? How many people on mobile and on backend? How comfortable are you with React Native, Node.js and Postgres?
+This changes the phase order and how much explanation the AI writes in code.
+Answer:
+
+**Q27 Timeline.** Is there a deadline for a first demo or pilot? (Submission date if it's a college project.)
+Answer:
+
+**Q28 ORM.** Drizzle (recommended: works well with raw SQL for PostGIS) or Prisma (weak PostGIS support)?
+Default: Drizzle.
+Answer:
+
+**Q29 Maps provider.** Google Maps, Mapbox, or an India-focused one (Ola Maps, Mappls)?
+Default: Google Maps behind a swappable interface; compare costs before the pilot.
+Answer:
+
+**Q30 SMS OTP provider.** Default: MSG91 (sending SMS in India requires DLT registration). In development the OTP is printed in the logs.
+Answer:
+
+**Q31 Hosting.** Default: local Docker → staging on a simple platform (Render or Railway) → production on AWS Mumbai (ap-south-1).
+Answer:
+
+**Q32 File storage.** S3 for everything, or Cloudinary for profile photos?
+Default: S3 only, with a private bucket for documents.
+Answer:
+
+**Q33 ★ Money format.** Integer paise everywhere (recommended) or DECIMAL rupees?
+Default: integer paise.
+Answer:
+
+**Q34 Monorepo tooling.** pnpm + Turborepo? Default: yes.
+Answer:
+
+**Q35 Git.** May the AI run `git init` and set up `.gitignore`? Will you create a GitHub repo for CI?
+Default: yes to local git; you create the GitHub remote.
+Answer:
+
+## D. AI workflow
+
+**Q36 AI tools.** Only Claude Code, or also Cursor, Copilot or others?
+Default: Claude Code only. If you use others, I'll add `AGENTS.md` / `.cursor/rules` that point to the same rule files.
+Answer:
+
+**Q37 Enforce the AI permission book?** Claude Code settings can technically block some RED actions (reading `.env`, `git push`, `rm -rf`) instead of relying only on the written rules.
+Default: yes, add a project `.claude/settings.json` with deny rules.
+Answer:
+
+**Q38 AI tolerance numbers.** Are the limits in LOOP_AND_DEADLOCK_RULES.md Part A OK (3 attempts per error, 3 hypotheses per bug, then stop and report)?
+Default: yes.
+Answer:
+
+## E. Legal and compliance (matters if Q2 = commercial)
+
+**Q39 Before the pilot:** an aggregator licence for the pilot state, whether bike taxis are allowed there (rules differ by state), GST registration, a privacy policy under India's DPDP Act, driver and passenger insurance.
+Default: doesn't block development, but must be done before the Phase 14 pilot.
+Answer:
+
+---
+
+## F. Taskerrr Helper (design: [V1_SERVICES.md](V1_SERVICES.md) §1)
+
+**Q40 ★ Who can be a helper?** (a) any approved bike driver who switches on "helper mode", (b) a separate helper sign-up that can also work on foot or by bicycle, (c) both.
+Default: (a). It reuses driver onboarding and dispatch, with an extra helper verification step.
+**Answer (2026-12-24):** (a). Existing bike drivers who switch on helper mode.
+
+**Q41 ★ How does the item money reach the shop?** (a) the customer pays the shop directly by UPI (the helper scans the shop's QR, the customer's app opens UPI), so Taskerrr never holds item money; (b) the helper pays from their own pocket and the customer reimburses through the app; (c) the customer prepays into the app and Taskerrr pays the shop.
+Default: (a), with (b) as a fallback for cash-only shops, capped at ₹500 per booking. (c) means holding customer money for third parties, which brings payment-regulation work.
+**Answer (2026-12-24):** (a). UPI direct to the shop. (Cash fallback: see Q65.)
+
+**Q42 ★ Helper fee formula.** Default: base fee + km travelled × per-km rate + billed task minutes × per-minute rate, with a minimum fee. What base and per-minute rates do you have in mind? (Example only: ₹30 base, ₹2/min.)
+**Answer (2026-12-24):** The price is calculated from the tasks' time, the distance, and the traffic in the area. Formula: [V1_SERVICES.md](V1_SERVICES.md) §1.3. The exact rupee rates are still to be set in admin.
+
+**Q43 Billed time rules.** Default: the timer runs only from "Start task" (helper within 150 m of the place) to "End task". Travel is paid through the km rate plus traffic-aware travel minutes (from the Q42 answer). A task over 60 minutes pauses and asks the customer to extend. Waiting at the customer's door over 3 minutes is billed.
+Answer:
+
+**Q44 Adding tasks later.** Default: allowed while the booking is active. The helper can accept or decline each added task. At most 5 tasks and 3 hours per booking.
+Answer:
+
+**Q45 Spend limit.** Default: the customer sets a maximum item cost per buying task. A bill above it needs the customer's approval in the app before the helper buys.
+Answer:
+
+**Q46 ★ Allowed and banned tasks.** Default banned: alcohol, tobacco and vapes, prescription medicines without a prescription photo, cash or bank withdrawals, jewellery and valuables, illegal items, weapons, items over 10 kg or too big for a bike, entering the customer's home, pretending to be the customer. Allowed: buy and bring (food, groceries, medicines with a prescription), pick up and drop (documents, keys, small items), waiting in a queue. Anything to add or remove?
+Answer:
+
+**Q47 Proof.** Default: bill photo for every purchase, item photo at pickup, customer's delivery OTP at handover.
+Answer:
+
+**Q48 Item unavailable.** Default: the helper messages or calls from the app; the customer chooses a substitute or skips. Time already spent is billed.
+Answer:
+
+**Q49 Cancelling after an item is bought.** Default: the customer still pays for the item bought and the time so far. The helper delivers the item or the customer pays a return fee.
+Answer:
+
+**Q50 Does the helper ever carry the customer?** (E.g. "take me to the market and wait".)
+Default: no. Helper bookings carry only goods; "drive me around and wait" is a Rental.
+**Answer (2026-12-24):** Both. A helper can carry goods, and can also carry the customer. Design: [V1_SERVICES.md](V1_SERVICES.md) §1.5; details in Q64.
+
+**Q51 In-app chat.** Default: chat with photos for Helper and Parcel bookings; also for rides, instead of sharing phone numbers.
+Answer:
+
+**Q52 Extra helper verification.** Default: a police verification certificate in addition to the driver documents, because helpers handle customers' goods.
+Answer:
+
+**Q53 Commission on helper bookings.** Default: the same commission model as rides (Q9), on the helper fee only, never on item cost.
+Answer:
+
+**Q54 Choosing the shop.** Default: the customer picks a specific shop on the map, or writes "any nearby shop selling X" and the helper picks the closest.
+Answer:
+
+## G. Scheduled, multi-stop, someone else, rentals, parcels (design: [V1_SERVICES.md](V1_SERVICES.md) §2–6)
+
+**Q55 Scheduled bookings.** Default: 30 minutes to 7 days ahead, at most 3 upcoming per customer, driver search starts 15 minutes before, NO_DRIVER_FOUND if nobody accepts by 10 minutes after the time.
+Answer:
+
+**Q56 Multi-stop.** Default: up to 3 stops between pickup and drop, 3 free waiting minutes per stop, then per-minute charges. (This changes Q15's "no waiting charges" for multi-stop only.)
+Answer:
+
+**Q57 Booking for someone else.** Default: the passenger gets an SMS with the tracking link and ride OTP and doesn't need an account. The booker pays online, or the passenger pays cash.
+Answer:
+
+**Q58 Rentals.** Default: mini cab and auto; packages 1 h/10 km, 2 h/20 km, 4 h/40 km, 8 h/80 km; extra km and minutes charged. Bike rentals too?
+Answer:
+
+**Q59 Parcels.** Default: bike up to 10 kg, auto up to 20 kg; the sender pays; parcel photo at pickup; receiver's OTP at delivery; same banned items as Q46.
+Answer:
+
+## H. Mumbai (verify before pilot)
+
+**Q60 Autos and zones.** To my knowledge, autos can't operate in the island city (roughly south of Bandra and Sion).
+Default: service zones per vehicle type, so autos aren't offered there.
+Answer:
+
+**Q61 ★ Bike taxis in Maharashtra.** My understanding is that the 2025 state rules allow electric bikes only, under a licence. Will your bike riders use e-bikes? Please confirm the current rules.
+Default: assume e-bikes for passenger rides. Helper and parcel trips may use any bike, if the rules allow (check with a lawyer).
+Answer:
+
+**Q62 Fare rules.** Maharashtra may cap surge or tie aggregator fares to official taxi and auto rates.
+Default: fares, minimums and surge caps are all set per zone in admin; real numbers come once you've checked the rules.
+Answer:
+
+## I. Follow-ups from your answers (2026-12-24)
+
+**Q63 Helper final price and traffic.** (a) The final fee uses the actual travel and task minutes, with travel minutes capped at 1.5× the traffic estimate; (b) the customer pays exactly the quoted estimate; (c) actual minutes with no cap.
+Also: should admins be able to set an extra traffic factor for slow zones and peak hours (e.g. 1.2×)?
+Default: (a), with the admin traffic factor available but switched off at launch.
+**Answer (2026-12-24):** (a). Capped actual time. (Admin traffic factor: default, available but off at launch.)
+
+**Q64 Customer riding along with a helper.**
+- Only on bikes, or can a helper booking also use an auto or mini cab when the customer comes along?
+- Can the customer join for only part of the booking (e.g. dropped home before the last task)?
+- Is there a maximum length for a ride-along booking?
+Default: bikes only, the customer rides the whole booking, maximum 3 hours (same as Q44).
+**Answer (2026-12-24):** Not only bikes; any vehicle type. I read this as: helper mode is open to drivers of bikes, autos and mini cabs, which updates Q40. Owner confirmed (2026-12-24): any vehicle. Partial ride-along and the maximum length still use the defaults.
+
+**Q65 Cash-only shops.** UPI-direct is the only item payment in v1, so cash-only shops can't be used. Add a cash fallback later (the helper pays and the customer reimburses through the app, capped at ₹500)?
+Default: no fallback in v1; revisit after the pilot.
+**Answer (2026-12-24):** Yes, a cash fallback in v1, capped at ₹500 per booking.

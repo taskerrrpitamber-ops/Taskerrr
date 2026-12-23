@@ -1,0 +1,83 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type { Redis } from 'ioredis';
+import type { Pool } from 'pg';
+import type { Logger } from 'pino';
+import { pinoHttp } from 'pino-http';
+import {
+  API_PREFIX,
+  type DependencyCheck,
+  type HealthResponse,
+  type ReadyResponse,
+} from '@taskerrr/shared-types';
+import { LIMITS } from './config/limits.ts';
+import { errorHandler, notFound, requestId } from './shared/middleware.ts';
+
+export interface AppDeps {
+  pool: Pool;
+  redis: Redis;
+  logger: Logger;
+  corsOrigins: string[];
+}
+
+async function check(probe: () => Promise<unknown>): Promise<DependencyCheck> {
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('timeout')), LIMITS.redis.commandTimeoutMs).unref(),
+  );
+  try {
+    await Promise.race([probe(), timeout]);
+    return 'up';
+  } catch {
+    return 'down';
+  }
+}
+
+export function createApp({ pool, redis, logger, corsOrigins }: AppDeps): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(cors({ origin: corsOrigins }));
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req, res) => {
+        const id = requestId(req.headers['x-request-id']);
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+    }),
+  );
+  app.use(express.json({ limit: LIMITS.http.bodyLimit }));
+
+  const api = express.Router();
+
+  // Public, no auth: liveness only, reveals nothing.
+  api.get('/health', (_req, res) => {
+    const body: HealthResponse = {
+      status: 'ok',
+      service: 'taskerrr-backend',
+      time: new Date().toISOString(),
+    };
+    res.json(body);
+  });
+
+  // Public, no auth: readiness of dependencies (up/down only, no details).
+  api.get('/ready', async (_req, res) => {
+    const [postgres, redisCheck] = await Promise.all([
+      check(() => pool.query('SELECT 1')),
+      check(() => redis.ping()),
+    ]);
+    const ready = postgres === 'up' && redisCheck === 'up';
+    const body: ReadyResponse = {
+      status: ready ? 'ready' : 'not_ready',
+      checks: { postgres, redis: redisCheck },
+    };
+    res.status(ready ? 200 : 503).json(body);
+  });
+
+  app.use(API_PREFIX, api);
+  app.use(notFound);
+  app.use(errorHandler(logger));
+  return app;
+}

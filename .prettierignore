@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.expo
+coverage
+pnpm-lock.yaml
+*.pdf
+# Docs are owner-managed and docs/ai is protected (AI_PERMISSIONS.md): never auto-format them.
+docs/
+*.md
+# Written by an editor extension, not part of this project.
+.github/modernize/

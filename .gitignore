@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.next/
+.expo/
+.turbo/
+coverage/
+*.log
+.DS_Store
+# secrets: never commit (AI permissions RED)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+# Generated exports (e.g. docs/exports/QUESTIONS.pdf); regenerate instead of committing.
+docs/exports/

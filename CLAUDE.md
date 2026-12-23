@@ -1,0 +1,34 @@
+# Taskerrr — start here (AI agents)
+
+Taskerrr is a mobility and errands platform launching in Mumbai: rides, **Taskerrr Helper** (helpers do tasks such as buy-and-bring, billed by time), parcels and rentals, with scheduled, multi-stop and book-for-someone-else options. Don't describe it as a copy of any other app.
+It has a customer app and a driver app (React Native + Expo), a customer website and an admin dashboard (Next.js), one backend (Node.js + Express + TypeScript + Socket.IO), PostgreSQL + PostGIS, Redis and S3.
+
+## Mandatory rules (always apply)
+
+@docs/ai/AI_RULEBOOK.md
+@docs/ai/AI_PERMISSIONS.md
+@docs/ai/LOOP_AND_DEADLOCK_RULES.md
+
+## Read when relevant
+
+- `docs/IMPLEMENTATION_PLAN.md`: architecture, data model, core flows, build phases
+- `docs/V1_SERVICES.md`: Helper, parcels, rentals, scheduled, multi-stop, book for someone else
+- `docs/APP_PERMISSIONS.md`: what customers, drivers and admins may do (implement exactly this)
+- `docs/DECISIONS.md`: decisions already made; never re-open Accepted ones
+- `docs/QUESTIONS.md`: open questions and the defaults to use meanwhile
+- `Ride_Booking_Database_Design.pdf`: the original database design (read-only)
+
+## Current status
+
+<!-- AI agents may update this section (GREEN). -->
+
+- Phase: 0 in progress (2026-12-24). Backend, shared packages, local DB and 4 app shells exist and pass checks.
+  Open in Phase 0: git + pre-commit hook, first green CI run, seeing "API OK" on real screens.
+- Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.
+- Commands (repo root):
+  - `pnpm db:up` / `pnpm db:down`: local Postgres 18 + PostGIS (port 55432) and Redis (port 56379)
+  - `pnpm migrate`: apply migrations from `backend/migrations`
+  - `pnpm dev`: database + backend on http://localhost:4000
+  - `pnpm test` / `pnpm typecheck` / `pnpm lint` / `pnpm format:check`
+  - Apps: `pnpm --filter @taskerrr/customer-mobile start` (also driver-mobile), `pnpm --filter @taskerrr/customer-web dev` (port 3000), `pnpm --filter @taskerrr/admin-dashboard dev` (port 3001)
+- Conventions found in Phase 0: relative imports name the `.ts` file (`./x.ts`), because Turbopack can't map `.js` to `.ts`. TypeScript is pinned to 6.0 (typescript-eslint doesn't support 7 yet). Docs are excluded from Prettier.

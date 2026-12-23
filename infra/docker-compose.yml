@@ -1,0 +1,27 @@
+# Local development only. Host ports are 55432/56379 to avoid clashing with other local projects.
+name: taskerrr
+services:
+  postgres:
+    build: ./postgres
+    image: taskerrr-postgis:18
+    environment:
+      POSTGRES_USER: taskerrr
+      POSTGRES_PASSWORD: taskerrr
+      POSTGRES_DB: taskerrr
+    ports: ['127.0.0.1:55432:5432']
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U taskerrr -d taskerrr']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8.10.2-alpine
+    ports: ['127.0.0.1:56379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

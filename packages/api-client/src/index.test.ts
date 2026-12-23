@@ -1,0 +1,57 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError, createApiClient } from './index.ts';
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+function setup(responses: Array<Response | Error>) {
+  const fetchImpl = vi.fn(async () => {
+    const next = responses.shift();
+    if (next instanceof Error) throw next;
+    if (!next) throw new Error('no more responses');
+    return next;
+  });
+  const client = createApiClient({ baseUrl: 'http://api.test', fetchImpl, sleep: async () => {} });
+  return { client, fetchImpl };
+}
+
+describe('api client retries (loop rules B4)', () => {
+  it('retries GET up to 3 times on 5xx, then gives up', async () => {
+    const { client, fetchImpl } = setup([
+      json(503, {}),
+      json(503, {}),
+      json(503, {}),
+      json(503, {}),
+    ]);
+    await expect(client.health()).rejects.toBeInstanceOf(ApiError);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not retry a 4xx', async () => {
+    const { client, fetchImpl } = setup([
+      json(404, { error: { code: 'NOT_FOUND', message: 'x' } }),
+    ]);
+    await expect(client.health()).rejects.toMatchObject({ status: 404 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('never retries a POST without an idempotency key', async () => {
+    const { client, fetchImpl } = setup([new Error('network down')]);
+    await expect(client.request('/rides', { method: 'POST', body: {} })).rejects.toThrow(
+      'network down',
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a POST twice when it carries an idempotency key', async () => {
+    const { client, fetchImpl } = setup([new Error('x'), json(502, {}), json(200, { ok: true })]);
+    await expect(
+      client.request('/rides', {
+        method: 'POST',
+        body: {},
+        idempotencyKey: 'key-0123456789abcdef',
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+});

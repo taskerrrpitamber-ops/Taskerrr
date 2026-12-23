@@ -1,0 +1,22 @@
+#!/bin/sh
+# Taskerrr pre-commit hook (enabled by `pnpm install` through the "prepare" script).
+# 1) Refuse secret-looking files (AI_PERMISSIONS.md RED). 2) Check formatting of staged files. 3) Lint.
+# Typecheck and tests run in CI and with `pnpm typecheck` / `pnpm test`.
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+secrets=$(printf '%s\n' "$staged" \
+  | grep -E '(^|/)\.env($|\.)|\.(pem|key|p12|jks|keystore)$|(^|/)secrets/' \
+  | grep -vE '(^|/)\.env\.example$' || true)
+if [ -n "$secrets" ]; then
+  echo "pre-commit: refusing to commit secret-looking files:" >&2
+  printf '  %s\n' $secrets >&2
+  exit 1
+fi
+
+if command -v pnpm >/dev/null 2>&1; then run="pnpm"; else run="corepack pnpm"; fi
+
+printf '%s\n' "$staged" | xargs $run exec prettier --check --ignore-unknown --log-level warn
+$run lint
