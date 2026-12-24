@@ -8,7 +8,10 @@ import type {
   HealthResponse,
   LoginResponse,
   OtpRequestResponse,
+  PaymentMethod,
   Quote,
+  Ride,
+  RideOffer,
   ReadyResponse,
   ReviewDecision,
   SavedLocation,
@@ -164,6 +167,32 @@ export function createApiClient(options: ApiClientOptions) {
       couponCode?: string;
     }) => request<Quote>('/quotes', { method: 'POST', body: input }),
     getQuote: (quoteId: string) => request<Quote>(`/quotes/${encodeURIComponent(quoteId)}`),
+
+    // ---- booking (Phase 4). POST /rides carries an Idempotency-Key, so it may be retried (loop rules B4/B5). ----
+    bookRide: (
+      idempotencyKey: string,
+      input: {
+        quoteId: string;
+        vehicleTypeId: string;
+        paymentMethod: PaymentMethod;
+        pickupAddress?: string;
+        dropAddress?: string;
+      },
+    ) => request<Ride>('/rides', { method: 'POST', body: input, idempotencyKey }),
+    activeRide: () => request<{ ride: Ride | null }>('/rides/active'),
+    ride: (rideId: string) => request<Ride>(`/rides/${encodeURIComponent(rideId)}`),
+    cancelRide: (rideId: string, reason: string) =>
+      request<Ride>(`/rides/${encodeURIComponent(rideId)}/cancel`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    driverOffers: () => request<{ items: RideOffer[] }>('/drivers/me/offers'),
+    acceptOffer: (offerId: string) =>
+      request<Ride>(`/drivers/me/offers/${encodeURIComponent(offerId)}/accept`, { method: 'POST' }),
+    declineOffer: (offerId: string) =>
+      request<void>(`/drivers/me/offers/${encodeURIComponent(offerId)}/decline`, {
+        method: 'POST',
+      }),
 
     // ---- admin verification (Phase 2) ----
     verificationQueue: (params: { status?: string; limit?: number; cursor?: string } = {}) => {

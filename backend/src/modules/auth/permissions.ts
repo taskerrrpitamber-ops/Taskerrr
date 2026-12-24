@@ -13,19 +13,27 @@ const OWN_ACCOUNT = [
 
 /** Phase 2 (APP_PERMISSIONS.md §4). Every logged-in user may apply to drive and read vehicle types. */
 /** Phase 3: anyone logged in can get a quote (APP_PERMISSIONS.md §5; blocked users are refused at booking). */
-const EVERYONE = [...OWN_ACCOUNT, 'driver:apply', 'vehicle_type:read', 'quote:create'] as const;
-const DRIVER_ONLY = ['driver_profile:manage_own'] as const;
+const EVERYONE = [
+  ...OWN_ACCOUNT,
+  'driver:apply',
+  'vehicle_type:read',
+  'quote:create',
+  'ride:read_own',
+] as const;
+/** Phase 4 (APP_PERMISSIONS.md §5): every user is a CUSTOMER; booking and cancelling are customer actions. */
+const CUSTOMER_ONLY = ['ride:book', 'ride:cancel_own'] as const;
+const DRIVER_ONLY = ['driver_profile:manage_own', 'offer:respond'] as const;
 const ADMIN_ONLY = [
   'user:read_any',
   'driver_verification:review',
   'driver_document:view_any',
 ] as const;
 
-export const PERMISSIONS = [...EVERYONE, ...DRIVER_ONLY, ...ADMIN_ONLY] as const;
+export const PERMISSIONS = [...EVERYONE, ...CUSTOMER_ONLY, ...DRIVER_ONLY, ...ADMIN_ONLY] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  CUSTOMER: EVERYONE,
+  CUSTOMER: [...EVERYONE, ...CUSTOMER_ONLY],
   DRIVER: [...EVERYONE, ...DRIVER_ONLY],
   ADMIN: [...EVERYONE, ...ADMIN_ONLY],
 };

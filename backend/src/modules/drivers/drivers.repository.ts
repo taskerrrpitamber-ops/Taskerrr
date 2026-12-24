@@ -373,3 +373,47 @@ export async function setDocumentVerification(
     .returning({ id: driverDocuments.id });
   return rows.length === 1;
 }
+
+// ---- Phase 4: availability (rides and dispatch call these; they never touch the drivers table themselves) ----
+
+export async function setAvailability(
+  db: Db,
+  driverId: string,
+  to: DriverAvailability,
+  onlyIf?: DriverAvailability,
+): Promise<boolean> {
+  const rows = await db
+    .update(drivers)
+    .set({ availabilityStatus: to, updatedAt: sql`NOW()` as unknown as Date })
+    .where(
+      onlyIf
+        ? and(eq(drivers.id, driverId), eq(drivers.availabilityStatus, onlyIf))
+        : eq(drivers.id, driverId),
+    )
+    .returning({ id: drivers.id });
+  return rows.length === 1;
+}
+
+/** What accept needs to know about the driver. */
+export async function findDriverForDispatch(db: Db, userId: string) {
+  const [row] = await db
+    .select({
+      id: drivers.id,
+      verificationStatus: drivers.verificationStatus,
+      activeVehicleId: drivers.activeVehicleId,
+      availabilityStatus: drivers.availabilityStatus,
+      isBlocked: users.isBlocked,
+    })
+    .from(drivers)
+    .innerJoin(users, eq(users.id, drivers.userId))
+    .where(eq(drivers.userId, userId));
+  return row as
+    | {
+        id: string;
+        verificationStatus: VerificationStatus;
+        activeVehicleId: string | null;
+        availabilityStatus: DriverAvailability;
+        isBlocked: boolean;
+      }
+    | undefined;
+}

@@ -18,3 +18,14 @@ export function pgErrorCode(error: unknown): string | undefined {
 }
 
 export const isUniqueViolation = (error: unknown) => pgErrorCode(error) === '23505';
+
+/** Name of the violated constraint or index, when Postgres reports one (also through wrappers). */
+export function pgConstraint(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && typeof current === 'object' && current !== null; depth++) {
+    if ('constraint' in current && typeof current.constraint === 'string')
+      return current.constraint;
+    current = 'cause' in current ? current.cause : undefined;
+  }
+  return undefined;
+}

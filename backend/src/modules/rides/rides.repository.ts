@@ -1,0 +1,208 @@
+import { sql } from 'drizzle-orm';
+import type {
+  FareBreakdown,
+  PaymentMethod,
+  Ride,
+  RideStatus,
+  ServiceType,
+} from '@taskerrr/shared-types';
+import type { Db } from '../../db/client.ts';
+
+type RideRowSql = {
+  id: string;
+  customer_id: string;
+  driver_id: string | null;
+  driver_user_id: string | null;
+  ride_status: RideStatus;
+  status_version: number;
+  service_type: ServiceType;
+  vehicle_type_code: string;
+  pickup_lng: number;
+  pickup_lat: number;
+  pickup_address: string | null;
+  drop_lng: number;
+  drop_lat: number;
+  drop_address: string | null;
+  estimated_distance_m: number;
+  estimated_duration_s: number;
+  fare_breakdown: FareBreakdown;
+  estimated_fare_paise: string;
+  discount_paise: string;
+  coupon_id: string | null;
+  payment_method: PaymentMethod;
+  search_round: number;
+  driver_full_name: string | null;
+  vehicle_type_name: string | null;
+  vehicle_brand: string | null;
+  vehicle_model: string | null;
+  vehicle_color: string | null;
+  vehicle_registration: string | null;
+  requested_at: Date;
+  accepted_at: Date | null;
+  cancelled_at: Date | null;
+  cancellation_reason: string | null;
+};
+
+export interface RideRecord {
+  ride: Ride;
+  customerId: string;
+  driverId: string | null;
+  driverUserId: string | null;
+  couponId: string | null;
+}
+
+const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+
+const SELECT_RIDE = sql`
+  SELECT r.id, r.customer_id, r.driver_id, d.user_id AS driver_user_id, r.ride_status, r.status_version,
+         r.service_type, vt.code AS vehicle_type_code,
+         ST_X(r.pickup_location::geometry) AS pickup_lng, ST_Y(r.pickup_location::geometry) AS pickup_lat, r.pickup_address,
+         ST_X(r.drop_location::geometry) AS drop_lng, ST_Y(r.drop_location::geometry) AS drop_lat, r.drop_address,
+         r.estimated_distance_m, r.estimated_duration_s, r.fare_breakdown, r.estimated_fare_paise, r.discount_paise,
+         r.coupon_id, r.payment_method, r.search_round,
+         du.full_name AS driver_full_name, avt.name AS vehicle_type_name, v.brand AS vehicle_brand, v.model AS vehicle_model,
+         v.color AS vehicle_color, v.registration_number AS vehicle_registration,
+         r.requested_at, r.accepted_at, r.cancelled_at, r.cancellation_reason
+  FROM rides r
+  JOIN vehicle_types vt ON vt.id = r.vehicle_type_id
+  LEFT JOIN drivers d ON d.id = r.driver_id
+  LEFT JOIN users du ON du.id = d.user_id
+  LEFT JOIN vehicles v ON v.id = r.vehicle_id
+  LEFT JOIN vehicle_types avt ON avt.id = v.vehicle_type_id`;
+
+function toRecord(r: RideRowSql): RideRecord {
+  const fare = Number(r.estimated_fare_paise);
+  const discount = Number(r.discount_paise);
+  return {
+    customerId: r.customer_id,
+    driverId: r.driver_id,
+    driverUserId: r.driver_user_id,
+    couponId: r.coupon_id,
+    ride: {
+      id: r.id,
+      status: r.ride_status,
+      statusVersion: r.status_version,
+      serviceType: r.service_type,
+      vehicleTypeCode: r.vehicle_type_code,
+      pickup: { lng: Number(r.pickup_lng), lat: Number(r.pickup_lat), address: r.pickup_address },
+      drop: { lng: Number(r.drop_lng), lat: Number(r.drop_lat), address: r.drop_address },
+      estimatedDistanceMeters: r.estimated_distance_m,
+      estimatedDurationSeconds: r.estimated_duration_s,
+      fare: r.fare_breakdown,
+      discountPaise: discount,
+      totalPaise: fare - discount,
+      paymentMethod: r.payment_method,
+      searchRound: r.search_round,
+      driver:
+        r.driver_id && r.vehicle_registration
+          ? {
+              // APP_PERMISSIONS.md §6: first name only.
+              firstName: r.driver_full_name?.split(' ')[0] ?? null,
+              vehicle: {
+                typeName: r.vehicle_type_name ?? '',
+                brand: r.vehicle_brand ?? '',
+                model: r.vehicle_model ?? '',
+                color: r.vehicle_color ?? '',
+                registrationNumber: r.vehicle_registration,
+              },
+            }
+          : null,
+      requestedAt: new Date(r.requested_at).toISOString(),
+      acceptedAt: iso(r.accepted_at),
+      cancelledAt: iso(r.cancelled_at),
+      cancellationReason: r.cancellation_reason,
+    },
+  };
+}
+
+export async function findRide(db: Db, rideId: string): Promise<RideRecord | undefined> {
+  const { rows } = await db.execute<RideRowSql>(sql`${SELECT_RIDE} WHERE r.id = ${rideId}`);
+  return rows[0] ? toRecord(rows[0]) : undefined;
+}
+
+export async function findRideByIdempotencyKey(
+  db: Db,
+  customerId: string,
+  key: string,
+): Promise<RideRecord | undefined> {
+  const { rows } = await db.execute<RideRowSql>(
+    sql`${SELECT_RIDE} WHERE r.customer_id = ${customerId} AND r.idempotency_key = ${key}`,
+  );
+  return rows[0] ? toRecord(rows[0]) : undefined;
+}
+
+export async function findActiveRideForCustomer(
+  db: Db,
+  customerId: string,
+): Promise<RideRecord | undefined> {
+  const { rows } = await db.execute<RideRowSql>(sql`${SELECT_RIDE}
+    WHERE r.customer_id = ${customerId}
+      AND r.ride_status IN ('REQUESTED','SEARCHING','ACCEPTED','DRIVER_ARRIVING','DRIVER_ARRIVED','OTP_VERIFIED','IN_PROGRESS')`);
+  return rows[0] ? toRecord(rows[0]) : undefined;
+}
+
+export interface NewRide {
+  customerId: string;
+  vehicleTypeId: string;
+  serviceAreaId: string;
+  serviceType: ServiceType;
+  pickup: { lng: number; lat: number; address: string | null };
+  drop: { lng: number; lat: number; address: string | null };
+  distanceMeters: number;
+  durationSeconds: number;
+  fare: FareBreakdown;
+  discountPaise: number;
+  fareRuleId: string;
+  couponId: string | null;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+}
+
+export async function insertRequestedRide(db: Db, r: NewRide): Promise<string> {
+  const { rows } = await db.execute<{ id: string }>(sql`
+    INSERT INTO rides (customer_id, vehicle_type_id, service_area_id, service_type,
+                       pickup_location, drop_location, pickup_address, drop_address,
+                       estimated_distance_m, estimated_duration_s, estimated_fare_paise, discount_paise,
+                       fare_breakdown, fare_rule_id, coupon_id, ride_status, payment_method, idempotency_key)
+    VALUES (${r.customerId}, ${r.vehicleTypeId}, ${r.serviceAreaId}, ${r.serviceType},
+            ST_SetSRID(ST_MakePoint(${r.pickup.lng}, ${r.pickup.lat}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${r.drop.lng}, ${r.drop.lat}), 4326)::geography,
+            ${r.pickup.address}, ${r.drop.address},
+            ${r.distanceMeters}, ${r.durationSeconds}, ${r.fare.farePaise}, ${r.discountPaise},
+            ${JSON.stringify(r.fare)}::jsonb, ${r.fareRuleId}, ${r.couponId}, 'REQUESTED', ${r.paymentMethod}, ${r.idempotencyKey})
+    RETURNING id`);
+  return (rows[0] as { id: string }).id;
+}
+
+// ---- coupons at booking (lock order B1: users → rides → coupons) ----
+
+/** Uses one unit of the coupon if it is still usable; the CHECK constraint is the last line of defence. */
+export async function redeemCoupon(
+  db: Db,
+  couponId: string,
+  userId: string,
+  rideId: string,
+  discountPaise: number,
+): Promise<boolean> {
+  const { rows } = await db.execute<{ id: string }>(sql`
+    UPDATE coupons SET used_count = used_count + 1
+    WHERE id = ${couponId} AND is_active AND NOW() >= valid_from AND NOW() < valid_until
+      AND (usage_limit IS NULL OR used_count < usage_limit)
+      AND (SELECT count(*) FROM coupon_redemptions WHERE coupon_id = ${couponId} AND user_id = ${userId}) < per_user_limit
+    RETURNING id`);
+  if (!rows[0]) return false;
+  await db.execute(sql`
+    INSERT INTO coupon_redemptions (coupon_id, user_id, ride_id, discount_paise)
+    VALUES (${couponId}, ${userId}, ${rideId}, ${discountPaise})`);
+  return true;
+}
+
+/** A cancelled ride gives its coupon back (default until the owner decides otherwise, see Q71). */
+export async function releaseCoupon(db: Db, couponId: string, rideId: string): Promise<void> {
+  const { rows } = await db.execute<{ id: string }>(sql`
+    DELETE FROM coupon_redemptions WHERE coupon_id = ${couponId} AND ride_id = ${rideId} RETURNING id`);
+  if (rows[0])
+    await db.execute(
+      sql`UPDATE coupons SET used_count = used_count - 1 WHERE id = ${couponId} AND used_count > 0`,
+    );
+}

@@ -17,12 +17,28 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
     }
   });
 
-  it('gives admins every permission except acting as a driver', () => {
-    const driverOnly = ['driver_profile:manage_own'];
+  it('gives the ADMIN role everything except customer and driver actions', () => {
+    // Admins book rides through their CUSTOMER role; the ADMIN role alone never books on anyone's behalf (§5).
+    const notAdmin: string[] = [
+      'driver_profile:manage_own',
+      'offer:respond',
+      'ride:book',
+      'ride:cancel_own',
+    ];
     expect(
-      PERMISSIONS.filter((p) => !driverOnly.includes(p)).every((p) => rolesGrant(['ADMIN'], p)),
+      PERMISSIONS.filter((p) => !notAdmin.includes(p)).every((p) => rolesGrant(['ADMIN'], p)),
     ).toBe(true);
-    expect(rolesGrant(['ADMIN'], 'driver_profile:manage_own')).toBe(false);
+    expect(
+      PERMISSIONS.filter((p) => notAdmin.includes(p)).some((p) => rolesGrant(['ADMIN'], p)),
+    ).toBe(false);
+    expect(rolesGrant(['ADMIN', 'CUSTOMER'], 'ride:book')).toBe(true);
+  });
+
+  it('lets only drivers answer offers and only customers book (APP_PERMISSIONS.md §5, §7)', () => {
+    expect(rolesGrant(['CUSTOMER'], 'offer:respond')).toBe(false);
+    expect(rolesGrant(['DRIVER'], 'offer:respond')).toBe(true);
+    expect(rolesGrant(['DRIVER'], 'ride:book')).toBe(false);
+    expect(rolesGrant(['CUSTOMER'], 'ride:book')).toBe(true);
   });
 
   it('keeps verification and document viewing admin-only (APP_PERMISSIONS.md §4)', () => {

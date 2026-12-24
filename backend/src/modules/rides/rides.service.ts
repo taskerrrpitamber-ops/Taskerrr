@@ -1,0 +1,175 @@
+import { sql } from 'drizzle-orm';
+import type { Redis } from 'ioredis';
+import type { Pool } from 'pg';
+import type { PaymentMethod, Ride, Role } from '@taskerrr/shared-types';
+import { dbOf } from '../../db/client.ts';
+import { AppError } from '../../shared/errors.ts';
+import { isUniqueViolation, pgConstraint } from '../../shared/pg-errors.ts';
+import { withTransaction } from '../../shared/transaction.ts';
+import { findDriverForDispatch, setAvailability } from '../drivers/drivers.repository.ts';
+import { withdrawPendingOffers } from '../dispatch/offers.repository.ts';
+import type { QuotesService } from '../pricing/quotes.service.ts';
+import { findActiveUser, lockActiveUser } from '../users/users.repository.ts';
+import * as repo from './rides.repository.ts';
+import { recordCreation, transitionRide } from './state-machine.ts';
+
+export interface RideEvents {
+  /** After commit: a ride entered SEARCHING (round 1). The dispatcher (Phase 4 slice B) listens here. */
+  rideSearching?: (rideId: string) => void;
+  /** After commit: a ride's status changed. Socket emits go here (slice B). */
+  rideChanged?: (ride: Ride, previousDriverId: string | null) => void;
+}
+
+export interface BookInput {
+  quoteId: string;
+  vehicleTypeId: string;
+  paymentMethod: PaymentMethod;
+  pickupAddress?: string | undefined;
+  dropAddress?: string | undefined;
+}
+
+export function createRidesService(deps: {
+  pool: Pool;
+  redis: Redis;
+  quotes: QuotesService;
+  events?: RideEvents;
+}) {
+  const { pool, redis, quotes, events = {} } = deps;
+  const db = dbOf(pool);
+
+  return {
+    /**
+     * Plan §5.2 step 2. Idempotent per (customer, Idempotency-Key): a repeat returns the first ride.
+     * Insert REQUESTED and move to SEARCHING round 1 in ONE transaction; dispatch starts after commit (R-31).
+     */
+    async book(
+      userId: string,
+      idempotencyKey: string,
+      input: BookInput,
+    ): Promise<{ ride: Ride; created: boolean }> {
+      const replay = await repo.findRideByIdempotencyKey(db, userId, idempotencyKey);
+      if (replay) return { ride: replay.ride, created: false };
+
+      const quote = await quotes.getStoredQuote(userId, input.quoteId);
+      const option = quote.options.find((o) => o.vehicleType.id === input.vehicleTypeId);
+      const fareRuleId = quote.fareRuleIds[input.vehicleTypeId];
+      if (!option || !fareRuleId)
+        throw new AppError('VALIDATION_FAILED', 'This vehicle type is not part of the quote');
+
+      const user = await findActiveUser(db, userId);
+      if (!user) throw new AppError('UNAUTHENTICATED', 'Please log in again');
+      if (user.isBlocked)
+        throw new AppError('FORBIDDEN', 'Your account is blocked. Please contact support.');
+      if (!user.fullName)
+        throw new AppError('PROFILE_INCOMPLETE', 'Add your name to your profile before booking');
+      const asDriver = await findDriverForDispatch(db, userId);
+      if (asDriver && asDriver.availabilityStatus !== 'OFFLINE') {
+        throw new AppError('CONFLICT', 'Go offline as a driver before booking a ride for yourself');
+      }
+
+      let rideId: string;
+      try {
+        rideId = await withTransaction(pool, async (client) => {
+          const tx = dbOf(client);
+          await lockActiveUser(tx, userId); // lock order B1: users → rides → coupons
+          const id = await repo.insertRequestedRide(tx, {
+            customerId: userId,
+            vehicleTypeId: input.vehicleTypeId,
+            serviceAreaId: quote.serviceAreaId,
+            serviceType: quote.serviceType,
+            pickup: { ...quote.pickup, address: input.pickupAddress ?? null },
+            drop: { ...quote.drop, address: input.dropAddress ?? null },
+            distanceMeters: quote.distanceMeters,
+            durationSeconds: quote.durationSeconds,
+            fare: option.fare,
+            discountPaise: option.discountPaise,
+            fareRuleId,
+            couponId: option.discountPaise > 0 ? quote.couponId : null,
+            paymentMethod: input.paymentMethod,
+            idempotencyKey,
+          });
+          await recordCreation(tx, id, 'REQUESTED', { kind: 'CUSTOMER', userId });
+          if (option.discountPaise > 0 && quote.couponId) {
+            if (!(await repo.redeemCoupon(tx, quote.couponId, userId, id, option.discountPaise))) {
+              throw new AppError(
+                'COUPON_UNAVAILABLE',
+                'This coupon can no longer be used. Please check the fare again.',
+              );
+            }
+          }
+          await transitionRide(tx, {
+            rideId: id,
+            from: ['REQUESTED'],
+            to: 'SEARCHING',
+            actor: { kind: 'SYSTEM', userId: null },
+            set: { search_round: 1 },
+          });
+          return id;
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          if (pgConstraint(error) === 'rides_customer_idempotency_uq') {
+            const winner = await repo.findRideByIdempotencyKey(db, userId, idempotencyKey);
+            if (winner) return { ride: winner.ride, created: false };
+          }
+          if (pgConstraint(error) === 'one_active_ride_per_customer') {
+            throw new AppError('ACTIVE_RIDE_EXISTS', 'You already have a ride in progress');
+          }
+        }
+        throw error;
+      }
+
+      // After commit (R-31): one quote → one booking, then hand over to dispatch.
+      await redis.del(`quote:${input.quoteId}`).catch(() => undefined);
+      const record = await repo.findRide(db, rideId);
+      if (!record) throw new AppError('INTERNAL', 'Ride vanished after booking');
+      events.rideSearching?.(rideId);
+      events.rideChanged?.(record.ride, null);
+      return { ride: record.ride, created: true };
+    },
+
+    /** APP_PERMISSIONS.md §5: the customer may cancel before the trip starts, with a reason. */
+    async cancelByCustomer(userId: string, rideId: string, reason: string): Promise<Ride> {
+      const before = await repo.findRide(db, rideId);
+      if (!before || before.customerId !== userId) throw new AppError('NOT_FOUND', 'Not found');
+
+      await withTransaction(pool, async (client) => {
+        const tx = dbOf(client);
+        const changed = await transitionRide(tx, {
+          rideId,
+          from: ['REQUESTED', 'SEARCHING', 'ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_ARRIVED'],
+          to: 'CANCELLED',
+          actor: { kind: 'CUSTOMER', userId },
+          reason,
+          set: { cancelled_by: userId, cancellation_reason: reason, cancelled_at: sql`NOW()` },
+          where: sql`customer_id = ${userId}`,
+        });
+        if (!changed) throw new AppError('INVALID_STATE', 'This ride can no longer be cancelled');
+        await withdrawPendingOffers(tx, rideId); // rides → ride_requests
+        if (before.driverId) await setAvailability(tx, before.driverId, 'AVAILABLE', 'BUSY'); // → drivers
+        if (before.couponId) await repo.releaseCoupon(tx, before.couponId, rideId); // → coupons
+      });
+
+      const after = await repo.findRide(db, rideId);
+      if (!after) throw new AppError('INTERNAL', 'Ride vanished after cancel');
+      events.rideChanged?.(after.ride, before.driverId);
+      return after.ride;
+    },
+
+    /** Customer: own rides. Driver: rides assigned to them. Admin: any (APP_PERMISSIONS.md §5). Else 404. */
+    async getRideFor(userId: string, roles: readonly Role[], rideId: string): Promise<Ride> {
+      const record = await repo.findRide(db, rideId);
+      const allowed =
+        record &&
+        (record.customerId === userId || record.driverUserId === userId || roles.includes('ADMIN'));
+      if (!record || !allowed) throw new AppError('NOT_FOUND', 'Not found');
+      return record.ride;
+    },
+
+    async activeRide(userId: string): Promise<Ride | null> {
+      return (await repo.findActiveRideForCustomer(db, userId))?.ride ?? null;
+    },
+  };
+}
+
+export type RidesService = ReturnType<typeof createRidesService>;

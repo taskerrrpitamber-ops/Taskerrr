@@ -209,7 +209,12 @@ describe('vehicles and documents', () => {
       .send({ documentType: 'PROFILE_PHOTO', contentType: 'image/jpeg', sizeBytes: 10 })
       .expect(201);
     const url = new URL(slot.body.uploadUrl);
-    const tampered = url.search.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
+    // Flip a character in the middle of the signature. (The last base64url character carries padding bits,
+    // so changing it can leave the decoded signature identical — a flaky "tamper".)
+    const dot = url.search.lastIndexOf('.');
+    const i = dot + 5;
+    const tampered =
+      url.search.slice(0, i) + (url.search[i] === 'A' ? 'B' : 'A') + url.search.slice(i + 1);
     await api()
       .put(`${url.pathname}${tampered}`)
       .set('Content-Type', 'image/jpeg')
@@ -468,5 +473,23 @@ describe('document expiry job', () => {
     );
     expect(rows).toEqual([{ actor_id: null }]);
     expect(await expireDocuments(t.pool)).toBe(0); // running again changes nothing
+  });
+});
+
+describe('signed storage links', () => {
+  it('accept exactly one spelling of a signature', async () => {
+    const { LocalStorageProvider } = await import('../src/modules/storage/storage.ts');
+    const provider = new LocalStorageProvider(
+      '/tmp/unused-taskerrr',
+      'x'.repeat(40),
+      'http://api.test',
+    );
+    const { url } = await provider.createViewUrl('driver-documents/a/b.pdf');
+    const token = new URL(url).searchParams.get('token') as string;
+    expect(provider.verify(token)).not.toBeNull();
+    const last = token.at(-1) as string;
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const sibling = alphabet[alphabet.indexOf(last) ^ 1] as string; // differs only in the low (padding) bit
+    expect(provider.verify(token.slice(0, -1) + sibling)).toBeNull();
   });
 });

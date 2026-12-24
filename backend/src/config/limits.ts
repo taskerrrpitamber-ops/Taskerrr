@@ -47,4 +47,6 @@ export const LIMITS = {
   /** Quotes are stored server-side so a booking can only use a server price (AI rule R-21). */
   quotes: { ttlSec: 600, perUserPerMinute: 30 },
   maps: { routeCacheTtlSec: 600 },
+  /** Loop rules B3 / plan §5.2 (Q17 defaults). */
+  dispatch: { offerTtlSec: 20, radiiKm: [3, 5, 8], driversPerRound: 5, candidatesPerSearch: 20 },
 } as const;

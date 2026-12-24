@@ -60,3 +60,6 @@
 | D-050 | 2026-12-24 | When zones overlap, the smallest active zone containing the point decides pricing | Proposed | Phase 3 |
 | D-051 | 2026-12-24 | Quotes live in Redis for 10 minutes and bookings may only use a stored quote; coupons are only previewed at quote time and redeemed at booking | Proposed | Phase 3 |
 | D-052 | 2026-12-24 | Integration tests empty the taskerrr_test data tables at the start of each run | Accepted | Deterministic tests (R-72) |
+| D-053 | 2026-12-24 | Signed storage links compare the exact base64url signature text (one valid spelling) | Accepted | Found via a flaky test in Phase 4 |
+| D-054 | 2026-12-24 | A customer-cancelled ride gives its coupon back | Proposed | Q71 |
+| D-055 | 2026-12-24 | Drivers are offered and paid the full fare; coupon discounts are Taskerrr's cost | Proposed | Q72 |

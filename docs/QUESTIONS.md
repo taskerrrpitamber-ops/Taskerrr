@@ -282,3 +282,14 @@ Answer:
 **Q70 ★ Maps provider and key (blocks the customer map screens).** Q29's default is Google Maps. To build the map, place search and real road distances, I need: (1) your confirmation of the provider, (2) a Maps API key you create and put in `backend/.env` (I never read that file), and (3) your OK to add `react-native-maps` to the customer app. Calls cost money per request, so I'll keep using the fake provider in tests.
 Default: wait; keep the fake provider until you confirm.
 Answer:
+
+## M. From Phase 4 (2026-12-24)
+
+**Q71 Coupon after a cancelled ride.** If a customer books with a coupon and then cancels, do they get the coupon back?
+Default: yes, the coupon is returned when the customer cancels before the trip starts.
+Answer:
+
+**Q72 Who pays for coupon discounts?** Drivers see and earn the full fare, and Taskerrr absorbs the discount; or the discount is shared with the driver.
+Default: Taskerrr absorbs it; drivers always get the full fare.
+Answer:
+

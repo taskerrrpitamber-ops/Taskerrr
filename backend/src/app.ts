@@ -27,6 +27,9 @@ import { LocalStorageProvider, type StorageProvider } from './modules/storage/st
 import type { MapsProvider } from './modules/maps/maps.ts';
 import { quoteRoutes } from './modules/pricing/quotes.routes.ts';
 import { createQuotesService } from './modules/pricing/quotes.service.ts';
+import { createDispatchService, type DispatchEvents } from './modules/dispatch/dispatch.service.ts';
+import { driverOfferRoutes, rideRoutes } from './modules/rides/rides.routes.ts';
+import { createRidesService } from './modules/rides/rides.service.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { errorHandler, notFound, requestId } from './shared/middleware.ts';
 
@@ -39,6 +42,8 @@ export interface AppDeps {
   sms: SmsProvider;
   storage: StorageProvider;
   maps: MapsProvider;
+  /** After-commit hooks for dispatch and realtime (Phase 4 slice B wires them). */
+  events?: DispatchEvents;
   /** Number of proxies in front of the API (for correct client IPs in rate limits). */
   trustProxy?: number;
 }
@@ -64,6 +69,7 @@ export function createApp({
   sms,
   storage,
   maps,
+  events = {},
   trustProxy = 0,
 }: AppDeps): Express {
   const app = express();
@@ -115,10 +121,13 @@ export function createApp({
   api.use('/admin/users', adminUserRoutes(pool, tokens));
 
   const drivers = createDriversService({ pool, storage });
+  api.use('/drivers/me/offers', driverOfferRoutes(createDispatchService({ pool, events }), tokens));
   api.use('/drivers', driverRoutes(drivers, tokens));
   api.use('/vehicle-types', vehicleTypeRoutes(drivers, tokens));
   api.use('/admin/verification', adminVerificationRoutes(drivers, tokens));
-  api.use('/quotes', quoteRoutes(createQuotesService({ pool, redis, maps }), tokens));
+  const quotes = createQuotesService({ pool, redis, maps });
+  api.use('/quotes', quoteRoutes(quotes, tokens));
+  api.use('/rides', rideRoutes(createRidesService({ pool, redis, quotes, events }), tokens));
   // Development stand-in for signed S3 links; only exists with the local provider (env refuses it in production).
   if (storage instanceof LocalStorageProvider) api.use('/dev-storage', devStorageRoutes(storage));
 

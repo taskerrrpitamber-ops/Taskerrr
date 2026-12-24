@@ -37,7 +37,13 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   only) until the owner confirms the provider and creates an API key (Q29). Open: real maps provider, place
   search, customer map/quote screens. Dev data: `pnpm --filter @taskerrr/backend seed:dev`.
 - Tests reset the taskerrr_test data tables at the start of every run (tests/global-setup.ts).
-- Not committed yet: Phase 3 backend (waiting for owner approval).
+- Phase 3 backend committed (8ae302b).
+- Phase 4 slice A done (2026-12-24): rides/ride_requests/ride_status_history, `rides/state-machine.ts` (the only
+  code that changes ride_status), booking from a stored quote (Idempotency-Key, one active ride, coupon redeem),
+  customer cancel (offers withdrawn, coupon returned), offers, accept/decline. Accept race passed 1,000 runs with
+  no deadlocks (`ACCEPT_RACE_RUNS=1000 vitest run tests/rides.test.ts -t "accept race"`).
+  Next: slice B (driver presence + Redis GEO search, BullMQ round timers, socket events, watchdog), then apps.
+- Not committed yet: Phase 4 slice A (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker (daily document expiry): `pnpm --filter @taskerrr/backend worker`.
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

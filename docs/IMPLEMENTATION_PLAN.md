@@ -403,8 +403,8 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 ### Phase 4 — Booking and dispatch (the core)
 
-- [ ] Tables: rides, ride_requests, ride_status_history, plus every index in §4.4
-- [ ] Ride state machine module (§5.1) with table-driven tests
+- [x] Tables: rides, ride_requests, ride_status_history, plus every index in §4.4
+- [x] Ride state machine module (§5.1) with table-driven tests
 - [ ] Driver presence: go online or offline (choosing the active vehicle), heartbeat and location into Redis, stale-driver cleanup job
 - [ ] Dispatcher (§5.2): rounds, offers, BullMQ round timers, decline, accept transaction (§5.3), post-commit notifications
 - [ ] Socket events: `ride:offer`, `ride:offer_withdrawn`, `ride:status`, `driver:location`; REST `GET /rides/active` for resync

@@ -1,5 +1,6 @@
 import {
   APP_KINDS,
+  BOOKABLE_PAYMENT_METHODS,
   DEVICE_PLATFORMS,
   DOCUMENT_TYPES,
   GENDERS,
@@ -165,3 +166,15 @@ export const quoteRequestSchema = z.object({
   drop: lngLatSchema,
   couponCode: couponCodeSchema.optional(),
 });
+
+// ---- Phase 4: booking ----
+
+export const bookRideSchema = z.object({
+  quoteId: z.string().uuid(),
+  vehicleTypeId: z.string().uuid(),
+  paymentMethod: z.enum(BOOKABLE_PAYMENT_METHODS),
+  pickupAddress: z.string().trim().min(1).max(300).optional(),
+  dropAddress: z.string().trim().min(1).max(300).optional(),
+});
+
+export const cancelRideSchema = z.object({ reason: z.string().trim().min(3).max(300) });

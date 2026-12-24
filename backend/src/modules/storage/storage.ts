@@ -107,8 +107,12 @@ export class LocalStorageProvider implements StorageProvider {
     if (typeof token !== 'string') return null;
     const [payload, signature] = token.split('.');
     if (!payload || !signature) return null;
-    const expected = createHmac('sha256', this.signingKey).update(payload).digest();
-    const actual = Buffer.from(signature, 'base64url');
+    // Compare the exact base64url text: decoding ignores padding bits, which would let two spellings of one
+    // signature both pass.
+    const expected = Buffer.from(
+      createHmac('sha256', this.signingKey).update(payload).digest('base64url'),
+    );
+    const actual = Buffer.from(signature);
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
     try {
       const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as LinkClaims;
