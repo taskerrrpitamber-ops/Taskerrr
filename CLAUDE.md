@@ -42,10 +42,14 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   code that changes ride_status), booking from a stored quote (Idempotency-Key, one active ride, coupon redeem),
   customer cancel (offers withdrawn, coupon returned), offers, accept/decline. Accept race passed 1,000 runs with
   no deadlocks (`ACCEPT_RACE_RUNS=1000 vitest run tests/rides.test.ts -t "accept race"`).
-  Next: slice B (driver presence + Redis GEO search, BullMQ round timers, socket events, watchdog), then apps.
-- Not committed yet: Phase 4 slice A (waiting for owner approval).
+- Phase 4 slice A committed (fba39a8). Slice B done (2026-12-25): presence (go online/offline, location to Redis,
+  30 s / 10 min sweep), dispatcher (GEO search → Postgres eligibility → offers → BullMQ round timer → wider radius
+  → NO_DRIVER_FOUND), decline-ends-round, watchdog, realtime via Redis pub/sub relayed by the API's Socket.IO.
+  The API enqueues; `pnpm --filter @taskerrr/backend worker` runs dispatch and maintenance jobs — run both.
+  Next: driver and customer app screens for booking and offers (customer map waits on Q70).
+- Not committed yet: Phase 4 slice B (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
-- Worker (daily document expiry): `pnpm --filter @taskerrr/backend worker`.
+- Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.
 - Commands (repo root):
   - `pnpm db:up` / `pnpm db:down`: local Postgres 18 + PostGIS (port 55432) and Redis (port 56379)

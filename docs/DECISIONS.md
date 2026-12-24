@@ -63,3 +63,8 @@
 | D-053 | 2026-12-24 | Signed storage links compare the exact base64url signature text (one valid spelling) | Accepted | Found via a flaky test in Phase 4 |
 | D-054 | 2026-12-24 | A customer-cancelled ride gives its coupon back | Proposed | Q71 |
 | D-055 | 2026-12-24 | Drivers are offered and paid the full fare; coupon discounts are Taskerrr's cost | Proposed | Q72 |
+| D-056 | 2026-12-25 | Realtime messages go through Redis pub/sub; each API process relays them to its Socket.IO clients (no new dependency) | Proposed | Phase 4 |
+| D-057 | 2026-12-25 | Driver location during a ride is sent to the customer's `user:` room (same access as a ride room, simpler) | Proposed | Phase 4 |
+| D-058 | 2026-12-25 | Location ordering compares only the phone's own timestamps; going online stores no device time | Accepted | Bug found in Phase 4 tests (clock skew would drop all updates) |
+| D-059 | 2026-12-25 | BullMQ job ids use '-' (`timeout-{ride}-{round}`) because BullMQ 6 rejects ':' | Accepted | Loop rules B3 wording updated with owner approval (2026-12-25) |
+| D-060 | 2026-12-25 | Each dispatch round skips drivers already offered the ride before picking the nearest N | Accepted | Bug found in Phase 4 (round 2 could be filled by round 1's drivers) |

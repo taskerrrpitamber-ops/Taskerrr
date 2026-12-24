@@ -59,12 +59,32 @@ export async function markOfferAccepted(db: Db, rideId: string, driverId: string
     WHERE ride_id = ${rideId} AND driver_id = ${driverId} AND status = 'PENDING'`);
 }
 
-export async function declineOffer(db: Db, offerId: string, driverId: string): Promise<boolean> {
-  const { rows } = await db.execute<{ id: string }>(sql`
+/** Returns the ride id when the offer was declined, null when it wasn't pending. */
+export async function declineOffer(
+  db: Db,
+  offerId: string,
+  driverId: string,
+): Promise<string | null> {
+  const { rows } = await db.execute<{ ride_id: string }>(sql`
     UPDATE ride_requests SET status = 'DECLINED', responded_at = NOW()
     WHERE id = ${offerId} AND driver_id = ${driverId} AND status = 'PENDING'
-    RETURNING id`);
-  return rows.length === 1;
+    RETURNING ride_id`);
+  return rows[0]?.ride_id ?? null;
+}
+
+/** Round timer: the round's unanswered offers expire (caller holds the ride lock). */
+export async function expirePendingOffers(db: Db, rideId: string): Promise<string[]> {
+  const { rows } = await db.execute<{ driver_id: string }>(sql`
+    UPDATE ride_requests SET status = 'EXPIRED', responded_at = NOW()
+    WHERE ride_id = ${rideId} AND status = 'PENDING'
+    RETURNING driver_id`);
+  return rows.map((r) => r.driver_id);
+}
+
+export async function countPendingOffers(db: Db, rideId: string): Promise<number> {
+  const { rows } = await db.execute<{ n: number }>(sql`
+    SELECT count(*)::int AS n FROM ride_requests WHERE ride_id = ${rideId} AND status = 'PENDING' AND expires_at > NOW()`);
+  return rows[0]?.n ?? 0;
 }
 
 export async function findOffer(db: Db, offerId: string) {

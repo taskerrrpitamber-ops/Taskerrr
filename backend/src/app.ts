@@ -30,6 +30,9 @@ import { createQuotesService } from './modules/pricing/quotes.service.ts';
 import { createDispatchService, type DispatchEvents } from './modules/dispatch/dispatch.service.ts';
 import { driverOfferRoutes, rideRoutes } from './modules/rides/rides.routes.ts';
 import { createRidesService } from './modules/rides/rides.service.ts';
+import { presenceRoutes } from './modules/presence/presence.routes.ts';
+import { createPresenceService } from './modules/presence/presence.service.ts';
+import type { RealtimePublisher } from './realtime/publisher.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { errorHandler, notFound, requestId } from './shared/middleware.ts';
 
@@ -44,6 +47,7 @@ export interface AppDeps {
   maps: MapsProvider;
   /** After-commit hooks for dispatch and realtime (Phase 4 slice B wires them). */
   events?: DispatchEvents;
+  publisher: RealtimePublisher;
   /** Number of proxies in front of the API (for correct client IPs in rate limits). */
   trustProxy?: number;
 }
@@ -70,6 +74,7 @@ export function createApp({
   storage,
   maps,
   events = {},
+  publisher,
   trustProxy = 0,
 }: AppDeps): Express {
   const app = express();
@@ -122,6 +127,7 @@ export function createApp({
 
   const drivers = createDriversService({ pool, storage });
   api.use('/drivers/me/offers', driverOfferRoutes(createDispatchService({ pool, events }), tokens));
+  api.use('/drivers/me', presenceRoutes(createPresenceService({ pool, redis, publisher }), tokens));
   api.use('/drivers', driverRoutes(drivers, tokens));
   api.use('/vehicle-types', vehicleTypeRoutes(drivers, tokens));
   api.use('/admin/verification', adminVerificationRoutes(drivers, tokens));

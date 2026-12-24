@@ -12,6 +12,7 @@ import { MemorySmsProvider } from '../src/modules/auth/sms.ts';
 import { createTokenService } from '../src/modules/auth/tokens.ts';
 import { FakeMapsProvider } from '../src/modules/maps/maps.ts';
 import { LocalStorageProvider } from '../src/modules/storage/storage.ts';
+import { createRealtimePublisher } from '../src/realtime/publisher.ts';
 import { createLogger } from '../src/shared/logger.ts';
 
 // vitest.config.ts points these at the taskerrr_test database and Redis db 1.
@@ -32,6 +33,7 @@ export function makeTestApp() {
   const storageDir = mkdtempSync(path.join(tmpdir(), 'taskerrr-storage-'));
   const storage = new LocalStorageProvider(storageDir, testEnv.JWT_SECRET, 'http://api.test');
   const maps = new FakeMapsProvider();
+  const publisher = createRealtimePublisher(redis);
   const app = createApp({
     pool,
     redis,
@@ -41,6 +43,7 @@ export function makeTestApp() {
     sms,
     storage,
     maps,
+    publisher,
   });
   return {
     app,
@@ -50,6 +53,7 @@ export function makeTestApp() {
     tokens,
     storage,
     maps,
+    publisher,
     close: async () => {
       await pool.end();
       redis.disconnect();

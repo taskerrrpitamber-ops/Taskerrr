@@ -178,3 +178,19 @@ export const bookRideSchema = z.object({
 });
 
 export const cancelRideSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+
+// ---- Phase 4 slice B: presence ----
+
+export const goOnlineSchema = z.object({
+  vehicleId: z.string().uuid(),
+  lng: lngLatSchema.shape.lng,
+  lat: lngLatSchema.shape.lat,
+});
+
+export const locationUpdateSchema = z.object({
+  lng: lngLatSchema.shape.lng,
+  lat: lngLatSchema.shape.lat,
+  ts: z.number().int().positive(),
+  heading: z.number().min(0).max(360).optional(),
+  speed: z.number().min(0).max(100).optional(),
+});

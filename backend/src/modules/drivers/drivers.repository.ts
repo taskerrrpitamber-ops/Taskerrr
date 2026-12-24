@@ -417,3 +417,17 @@ export async function findDriverForDispatch(db: Db, userId: string) {
       }
     | undefined;
 }
+
+/** Row-locks the driver (lock order B1) and returns what presence needs. */
+export async function findDriverForDispatchLocked(db: Db, driverId: string, lock = true) {
+  const query = db
+    .select({
+      availabilityStatus: drivers.availabilityStatus,
+      activeVehicleId: drivers.activeVehicleId,
+    })
+    .from(drivers)
+    .where(eq(drivers.id, driverId));
+  const [row] = lock ? await query.for('update') : await query;
+  if (!row) throw new Error(`driver ${driverId} not found`);
+  return row as { availabilityStatus: DriverAvailability; activeVehicleId: string | null };
+}

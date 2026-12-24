@@ -13,11 +13,19 @@ import { findActiveUser, lockActiveUser } from '../users/users.repository.ts';
 import * as repo from './rides.repository.ts';
 import { recordCreation, transitionRide } from './state-machine.ts';
 
+export interface RideChange {
+  ride: Ride;
+  customerId: string;
+  driverId: string | null;
+  /** The driver who just lost the ride (e.g. it was cancelled), so they are told and freed in Redis too. */
+  previousDriverId: string | null;
+}
+
 export interface RideEvents {
   /** After commit: a ride entered SEARCHING (round 1). The dispatcher (Phase 4 slice B) listens here. */
   rideSearching?: (rideId: string) => void;
-  /** After commit: a ride's status changed. Socket emits go here (slice B). */
-  rideChanged?: (ride: Ride, previousDriverId: string | null) => void;
+  /** After commit: a ride's status changed. Socket emits and Redis mirrors go here. */
+  rideChanged?: (change: RideChange) => void;
 }
 
 export interface BookInput {
@@ -124,7 +132,12 @@ export function createRidesService(deps: {
       const record = await repo.findRide(db, rideId);
       if (!record) throw new AppError('INTERNAL', 'Ride vanished after booking');
       events.rideSearching?.(rideId);
-      events.rideChanged?.(record.ride, null);
+      events.rideChanged?.({
+        ride: record.ride,
+        customerId: userId,
+        driverId: null,
+        previousDriverId: null,
+      });
       return { ride: record.ride, created: true };
     },
 
@@ -152,7 +165,12 @@ export function createRidesService(deps: {
 
       const after = await repo.findRide(db, rideId);
       if (!after) throw new AppError('INTERNAL', 'Ride vanished after cancel');
-      events.rideChanged?.(after.ride, before.driverId);
+      events.rideChanged?.({
+        ride: after.ride,
+        customerId: userId,
+        driverId: null,
+        previousDriverId: before.driverId,
+      });
       return after.ride;
     },
 

@@ -63,6 +63,25 @@ export async function makeApprovedDriver(t: TestApp, vehicleTypeCode = 'BIKE') {
     driverId,
     vehicleId,
   ]);
+  // Approved papers, so the driver passes the go-online checklist.
+  const papers = [
+    ['DRIVING_LICENCE', false],
+    ['PROFILE_PHOTO', false],
+    ['VEHICLE_RC', true],
+    ['VEHICLE_INSURANCE', true],
+  ] as const;
+  for (const [type, forVehicle] of papers) {
+    await t.pool.query(
+      `INSERT INTO driver_documents (driver_id, vehicle_id, document_type, storage_key, content_type, size_bytes, uploaded_at, verification_status)
+       VALUES ($1, $2, $3, $4, 'application/pdf', 100, NOW(), 'APPROVED')`,
+      [
+        driverId,
+        forVehicle ? vehicleId : null,
+        type,
+        `driver-documents/${driverId}/${randomUUID()}.pdf`,
+      ],
+    );
+  }
   return { ...user, driverId, vehicleId };
 }
 
@@ -89,4 +108,18 @@ export async function bookRide(
     .set('Idempotency-Key', opts.key ?? `test-${randomUUID()}`)
     .send({ quoteId: quote.quoteId, vehicleTypeId: option.vehicleType.id, paymentMethod: 'CASH' });
   return { res, quote, option, ride: res.body as Ride };
+}
+
+/** A point roughly `km` east of PICKUP (1° of longitude ≈ 105 km at Mumbai's latitude). */
+export const eastOfPickup = (km: number) => ({ lng: PICKUP.lng + km / 105.2, lat: PICKUP.lat });
+
+export function goOnline(
+  t: TestApp,
+  driver: { token: string; vehicleId: string },
+  at: { lng: number; lat: number },
+) {
+  return request(t.app)
+    .post('/api/v1/drivers/me/online')
+    .set(bearer(driver.token))
+    .send({ vehicleId: driver.vehicleId, ...at });
 }

@@ -7,3 +7,4 @@ export * from './auth.ts';
 export * from './drivers.ts';
 export * from './pricing.ts';
 export * from './rides.ts';
+export * from './presence.ts';

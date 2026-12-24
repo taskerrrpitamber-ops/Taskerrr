@@ -48,5 +48,35 @@ export const LIMITS = {
   quotes: { ttlSec: 600, perUserPerMinute: 30 },
   maps: { routeCacheTtlSec: 600 },
   /** Loop rules B3 / plan §5.2 (Q17 defaults). */
-  dispatch: { offerTtlSec: 20, radiiKm: [3, 5, 8], driversPerRound: 5, candidatesPerSearch: 20 },
+  dispatch: {
+    offerTtlSec: 20,
+    radiiKm: [3, 5, 8],
+    driversPerRound: 5,
+    candidatesPerSearch: 20,
+    /** The round timer fires 1 s after the offers expire. */
+    roundTimerSlackMs: 1000,
+  },
+  /** Plan §5.4 and loop rules C / B3. */
+  presence: {
+    /** Heartbeat older than this: no new offers. */
+    freshSec: 15,
+    /** Heartbeat older than this: removed from the GEO search. */
+    staleSec: 30,
+    /** No heartbeat for this long: set OFFLINE in Postgres (unless on a ride, then alert). */
+    offlineAfterSec: 600,
+    /** Faster than this between two points is GPS noise or spoofing: drop the update. */
+    maxSpeedKmh: 150,
+    /** Lifetime of the per-driver online marker; refreshed by every heartbeat (loop rules B6: every key has a TTL). */
+    onlineMarkerTtlSec: 12 * 3600,
+  },
+  /** Loop rules B3: stuck-ride watchdog. */
+  watchdog: {
+    searchingMaxSec: 180,
+    alertAfterSec: {
+      ACCEPTED: 1800,
+      DRIVER_ARRIVING: 1800,
+      DRIVER_ARRIVED: 1200,
+      IN_PROGRESS: 21_600,
+    },
+  },
 } as const;

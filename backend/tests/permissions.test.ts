@@ -22,6 +22,7 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
     const notAdmin: string[] = [
       'driver_profile:manage_own',
       'offer:respond',
+      'presence:manage_own',
       'ride:book',
       'ride:cancel_own',
     ];

@@ -130,7 +130,7 @@ With the ride locked first, B waits at step 1. When A commits, B sees `driver_id
 ### B3. Dispatch loops
 
 - At most 3 search rounds (3 km, 5 km, 8 km), 5 drivers per round, a 20-second offer window, then NO_DRIVER_FOUND. The worst case is about 1 minute of searching.
-- Each round's timer is a BullMQ delayed job with jobId `dispatch:{rideId}:round:{n}` (BullMQ removes duplicates). When it fires, it first checks `ride_status = 'SEARCHING' AND search_round = n`. If either check fails, it does nothing, so late or duplicate timers are harmless.
+- Each round's timer is a BullMQ delayed job with jobId `timeout-{rideId}-{n}` (BullMQ removes duplicates; BullMQ 6 rejects `:` in custom ids, so ids use `-`. Owner-approved wording change, 2026-12-25). When it fires, it first checks `ride_status = 'SEARCHING' AND search_round = n`. If either check fails, it does nothing, so late or duplicate timers are harmless.
 - A driver holds at most one PENDING offer (a partial unique index enforces it). A driver who declined, timed out or cancelled is never offered the same ride again.
 - **Stuck-ride watchdog** (runs every minute): a ride in SEARCHING for more than 3 minutes becomes NO_DRIVER_FOUND. Other states past their limits raise an alert to admins and are never auto-retried:
 
