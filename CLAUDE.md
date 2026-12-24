@@ -22,8 +22,16 @@ It has a customer app and a driver app (React Native + Expo), a customer website
 
 <!-- AI agents may update this section (GREEN). -->
 
-- Phase: 0 in progress (2026-12-24). Backend, shared packages, local DB and 4 app shells exist and pass checks.
-  Open in Phase 0: git + pre-commit hook, first green CI run, seeing "API OK" on real screens.
+- Phase 0 done except a first green CI run (no GitHub remote yet). First commit: c0b5b8e.
+- Phase 1 in progress (2026-12-24): backend auth/accounts done and tested; mobile login, profile, home and
+  saved-places screens built in `packages/mobile-shared` (both apps bundle). Open: testing on real phones;
+  "add saved place" UI waits for maps (Phase 3).
+- Phase 2 in progress (2026-12-24): backend done and tested (apply, vehicles, document uploads, admin
+  review with audit log, daily expiry job). Uploads use `LocalStorageProvider` (dev/test only) until the owner
+  approves the S3 SDK. Open: driver onboarding screens, first admin screens, real S3.
+- Not committed yet: all Phase 1 and Phase 2 work (waiting for owner approval to commit).
+- Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
+- Worker (daily document expiry): `pnpm --filter @taskerrr/backend worker`.
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.
 - Commands (repo root):
   - `pnpm db:up` / `pnpm db:down`: local Postgres 18 + PostGIS (port 55432) and Redis (port 56379)
@@ -31,4 +39,6 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   - `pnpm dev`: database + backend on http://localhost:4000
   - `pnpm test` / `pnpm typecheck` / `pnpm lint` / `pnpm format:check`
   - Apps: `pnpm --filter @taskerrr/customer-mobile start` (also driver-mobile), `pnpm --filter @taskerrr/customer-web dev` (port 3000), `pnpm --filter @taskerrr/admin-dashboard dev` (port 3001)
+- Mobile: shared screens live in `packages/mobile-shared`, whose dev deps must use the exact versions the apps use.
+  Expo 58's Metro already bundles a single copy of react-native/expo-router (checked via source map 2026-12-24); recheck after adding native libraries.
 - Conventions found in Phase 0: relative imports name the `.ts` file (`./x.ts`), because Turbopack can't map `.js` to `.ts`. TypeScript is pinned to 6.0 (typescript-eslint doesn't support 7 yet). Docs are excluded from Prettier.

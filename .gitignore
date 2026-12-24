@@ -17,3 +17,6 @@ coverage/
 secrets/
 # Generated exports (e.g. docs/exports/QUESTIONS.pdf); regenerate instead of committing.
 docs/exports/
+
+# Local development file storage (driver documents). Never commit.
+backend/.uploads/

@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Pool, PoolClient } from 'pg';
 import { LIMITS } from '../config/limits.ts';
 import { AppError } from './errors.ts';
+import { pgErrorCode } from './pg-errors.ts';
 import { sleep, withJitter } from './sleep.ts';
 
 const DEADLOCK = '40P01';
@@ -9,12 +10,6 @@ const SERIALIZATION_FAILURE = '40001';
 const LOCK_NOT_AVAILABLE = '55P03';
 
 const insideTransaction = new AsyncLocalStorage<true>();
-
-function sqlState(error: unknown): string | undefined {
-  return typeof error === 'object' && error !== null && 'code' in error
-    ? String((error as { code: unknown }).code)
-    : undefined;
-}
 
 function maxAttemptsFor(code: string | undefined): number {
   if (code === DEADLOCK || code === SERIALIZATION_FAILURE) return LIMITS.db.txMaxAttempts;
@@ -51,7 +46,7 @@ export async function withTransaction<T>(
       return result;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
-      const code = sqlState(error);
+      const code = pgErrorCode(error);
       if (attempt >= maxAttemptsFor(code)) {
         if (maxAttemptsFor(code) > 1) {
           throw new AppError('SERVICE_UNAVAILABLE', 'The database is busy, please try again', {

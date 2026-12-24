@@ -2,16 +2,12 @@ import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { makePool, makeRedis, testLogger } from './helpers.ts';
+import { makeTestApp, testLogger } from './helpers.ts';
 
-const pool = makePool();
-const redis = makeRedis();
-const app = createApp({ pool, redis, logger: testLogger, corsOrigins: [] });
+const t = makeTestApp();
+const { app, pool } = t;
 
-afterAll(async () => {
-  await pool.end();
-  redis.disconnect();
-});
+afterAll(() => t.close());
 
 describe('health and readiness', () => {
   it('GET /api/v1/health answers without touching dependencies', async () => {
@@ -31,7 +27,15 @@ describe('health and readiness', () => {
       maxRetriesPerRequest: 0,
       retryStrategy: () => null,
     });
-    const downApp = createApp({ pool, redis: deadRedis, logger: testLogger, corsOrigins: [] });
+    const downApp = createApp({
+      pool,
+      redis: deadRedis,
+      logger: testLogger,
+      corsOrigins: [],
+      tokens: t.tokens,
+      sms: t.sms,
+      storage: t.storage,
+    });
     const started = Date.now();
     const res = await request(downApp).get('/api/v1/ready').expect(503);
     expect(res.body.checks).toEqual({ postgres: 'up', redis: 'down' });

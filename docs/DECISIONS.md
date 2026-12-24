@@ -48,3 +48,10 @@
 | D-038 | 2026-12-24 | Local Postgres is built from `postgres:18` + PGDG PostGIS (native arm64); host ports 55432 / 56379 | Proposed | Phase 0 (postgis/postgis is amd64-only; port 5433 already in use) |
 | D-039 | 2026-12-24 | Dependency install scripts stay off (`allowBuilds` in pnpm-workspace.yaml) | Proposed | Phase 0 |
 | D-040 | 2026-12-24 | Phase 0 talks to the database with plain `pg`; Drizzle (D-011) gets added with the first tables in Phase 1 | Proposed | Phase 0 |
+| D-041 | 2026-12-24 | Refresh tokens rotate on every use; reuse of an old token revokes the whole family, except a repeat within 10 s (treated as a client retry, 409) | Proposed | Phase 1 |
+| D-042 | 2026-12-24 | `users.full_name` is nullable until the profile is completed after the first OTP login (PDF says required); booking will require it | Proposed | Phase 1 |
+| D-043 | 2026-12-24 | Shared mobile screens and session logic live in `packages/mobile-shared` | Proposed | Phase 1 |
+| D-044 | 2026-12-24 | Drizzle wraps Postgres errors, so SQLSTATE is read through `pgErrorCode()` (also used by `withTransaction()` retries) | Accepted | Bug found in Phase 1 tests; required for loop rules B1 |
+| D-045 | 2026-12-24 | Uploads go through a `StorageProvider` interface; a local, HMAC-signed provider serves dev and tests (refused in production) until S3 is approved | Proposed | Phase 2 |
+| D-046 | 2026-12-24 | Approving a driver needs approved licence + profile photo; approving a vehicle needs approved RC + insurance (Q22 default) | Proposed | Phase 2 |
+| D-047 | 2026-12-24 | `audit_logs` is append-only at database level (trigger refuses UPDATE/DELETE) | Accepted | AI rule R-26 |

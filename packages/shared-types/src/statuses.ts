@@ -41,3 +41,12 @@ export const TASK_STATUSES = [
   'CANCELLED',
 ] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export const GENDERS = ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'] as const;
+export type Gender = (typeof GENDERS)[number];
+
+export const DEVICE_PLATFORMS = ['IOS', 'ANDROID', 'WEB'] as const;
+export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
+
+export const APP_KINDS = ['CUSTOMER', 'DRIVER', 'ADMIN'] as const;
+export type AppKind = (typeof APP_KINDS)[number];

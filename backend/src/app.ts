@@ -12,6 +12,19 @@ import {
   type ReadyResponse,
 } from '@taskerrr/shared-types';
 import { LIMITS } from './config/limits.ts';
+import { authRoutes } from './modules/auth/auth.routes.ts';
+import { createAuthService } from './modules/auth/auth.service.ts';
+import type { SmsProvider } from './modules/auth/sms.ts';
+import type { TokenService } from './modules/auth/tokens.ts';
+import {
+  adminVerificationRoutes,
+  driverRoutes,
+  vehicleTypeRoutes,
+} from './modules/drivers/drivers.routes.ts';
+import { createDriversService } from './modules/drivers/drivers.service.ts';
+import { devStorageRoutes } from './modules/storage/dev-storage.routes.ts';
+import { LocalStorageProvider, type StorageProvider } from './modules/storage/storage.ts';
+import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { errorHandler, notFound, requestId } from './shared/middleware.ts';
 
 export interface AppDeps {
@@ -19,6 +32,11 @@ export interface AppDeps {
   redis: Redis;
   logger: Logger;
   corsOrigins: string[];
+  tokens: TokenService;
+  sms: SmsProvider;
+  storage: StorageProvider;
+  /** Number of proxies in front of the API (for correct client IPs in rate limits). */
+  trustProxy?: number;
 }
 
 async function check(probe: () => Promise<unknown>): Promise<DependencyCheck> {
@@ -33,8 +51,18 @@ async function check(probe: () => Promise<unknown>): Promise<DependencyCheck> {
   }
 }
 
-export function createApp({ pool, redis, logger, corsOrigins }: AppDeps): Express {
+export function createApp({
+  pool,
+  redis,
+  logger,
+  corsOrigins,
+  tokens,
+  sms,
+  storage,
+  trustProxy = 0,
+}: AppDeps): Express {
   const app = express();
+  app.set('trust proxy', trustProxy);
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: corsOrigins }));
@@ -75,6 +103,18 @@ export function createApp({ pool, redis, logger, corsOrigins }: AppDeps): Expres
     };
     res.status(ready ? 200 : 503).json(body);
   });
+
+  const auth = createAuthService({ pool, redis, tokens, sms });
+  api.use('/auth', authRoutes(auth, tokens));
+  api.use('/me', meRoutes(pool, auth, tokens));
+  api.use('/admin/users', adminUserRoutes(pool, tokens));
+
+  const drivers = createDriversService({ pool, storage });
+  api.use('/drivers', driverRoutes(drivers, tokens));
+  api.use('/vehicle-types', vehicleTypeRoutes(drivers, tokens));
+  api.use('/admin/verification', adminVerificationRoutes(drivers, tokens));
+  // Development stand-in for signed S3 links; only exists with the local provider (env refuses it in production).
+  if (storage instanceof LocalStorageProvider) api.use('/dev-storage', devStorageRoutes(storage));
 
   app.use(API_PREFIX, api);
   app.use(notFound);

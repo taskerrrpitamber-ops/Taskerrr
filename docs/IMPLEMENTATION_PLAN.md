@@ -362,7 +362,7 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 ### Phase 0 — Foundation and tooling
 
-- [ ] Monorepo (pnpm + Turborepo), TypeScript strict, ESLint, Prettier, a pre-commit hook
+- [x] Monorepo (pnpm + Turborepo), TypeScript strict, ESLint, Prettier, a pre-commit hook
 - [x] `infra/docker-compose.yml`: `postgis/postgis` + `redis`; `.env.example`; env validated with zod at startup
 - [x] Backend skeleton: Express, pino logger with request id, error handler, `/health` and `/ready`, `withTransaction()` helper with deadlock retry, migration runner, Socket.IO with JWT handshake, BullMQ connection
 - [x] `packages/shared-types` (status lists, transitions, error codes) and `packages/validation`
@@ -373,20 +373,20 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 ### Phase 1 — Accounts and login
 
-- [ ] Tables: users, user_roles, auth_sessions, user_devices, saved_locations
-- [ ] Phone OTP login behind an `SmsProvider` interface (the dev fake prints the OTP). OTPs are hashed with a 5-minute expiry, and sends and attempts are rate-limited
-- [ ] JWT access token (15 minutes) plus a rotating refresh token (30 days, stored hashed); logout and revoke
-- [ ] Role and permission middleware from [APP_PERMISSIONS.md](APP_PERMISSIONS.md); admin seed script
-- [ ] Profile, saved places, push token registration, account deletion
+- [x] Tables: users, user_roles, auth_sessions, user_devices, saved_locations
+- [x] Phone OTP login behind an `SmsProvider` interface (the dev fake prints the OTP). OTPs are hashed with a 5-minute expiry, and sends and attempts are rate-limited
+- [x] JWT access token (15 minutes) plus a rotating refresh token (30 days, stored hashed); logout and revoke
+- [x] Role and permission middleware from [APP_PERMISSIONS.md](APP_PERMISSIONS.md); admin seed script
+- [x] Profile, saved places, push token registration, account deletion
 - [ ] Apps: login, profile and saved places screens in both mobile apps
 
 **Done when:** a customer and a driver can log in on real phones; permission tests pass; OTP limits are tested.
 
 ### Phase 2 — Driver onboarding and verification
 
-- [ ] Tables: drivers, vehicle_types (seeded), vehicles, driver_documents, service_areas, audit_logs
+- [x] Tables: drivers, vehicle_types (seeded), vehicles, driver_documents, service_areas, audit_logs
 - [ ] Uploads: the backend issues a presigned upload URL to a private bucket and stores only `storage_key`. Admins view files through presigned URLs that expire in 5 minutes
-- [ ] Verification: PENDING → APPROVED or REJECTED with a reason; a daily document-expiry job
+- [x] Verification: PENDING → APPROVED or REJECTED with a reason; a daily document-expiry job
 - [ ] Driver app: onboarding wizard (profile → vehicle → documents → "under review" screen)
 - [ ] Admin (first screens): login, verification queue, document viewer, approve or reject, audit log entries
 

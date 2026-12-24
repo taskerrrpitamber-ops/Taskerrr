@@ -19,4 +19,29 @@ export const LIMITS = {
   socket: { pingIntervalMs: 25_000, pingTimeoutMs: 20_000 },
   jobs: { attempts: 5, backoffBaseMs: 2_000 },
   shutdown: { graceMs: 20_000 },
+  /** Loop rules B4: OTP send/verify limits. */
+  otp: {
+    length: 6,
+    ttlSec: 300,
+    maxVerifyAttempts: 5,
+    lockSec: 900,
+    sendPerPhone: { limit: 3, windowSec: 600 },
+    /** "Per device or IP": keyed by X-Device-Id when sent, else by IP (see report on mobile carrier NAT). */
+    sendPerDeviceOrIp: { limit: 10, windowSec: 86_400 },
+  },
+  auth: {
+    accessTokenTtlSec: 900,
+    refreshTokenTtlSec: 30 * 86_400,
+    /** A rotated refresh token re-sent within this window is treated as a client retry, not theft. */
+    refreshReuseGraceSec: 10,
+  },
+  account: { maxSavedLocations: 20 },
+  storage: {
+    uploadUrlTtlSec: 600,
+    /** AI rule R-44: private document links live at most 5 minutes. */
+    viewUrlTtlSec: 300,
+    /** Unfinished upload slots per driver per 24 h, so upload-url can't create rows without end. */
+    maxUnfinishedUploadsPerDay: 10,
+  },
+  documentExpiry: { batchSize: 500, maxBatches: 100 },
 } as const;

@@ -99,3 +99,12 @@ describe('withTransaction (loop rules B1)', () => {
     expect(rows[0].v).toBe('3s');
   });
 });
+
+describe('withTransaction with Drizzle-wrapped errors', () => {
+  it('still sees the SQLSTATE through the wrapper', async () => {
+    const { pgErrorCode } = await import('../src/shared/pg-errors.ts');
+    const wrapped = Object.assign(new Error('Failed query'), { cause: { code: '40P01' } });
+    expect(pgErrorCode(wrapped)).toBe('40P01');
+    expect(pgErrorCode(new Error('plain'))).toBeUndefined();
+  });
+});

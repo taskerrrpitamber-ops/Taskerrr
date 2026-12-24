@@ -256,3 +256,23 @@ Default: bikes only, the customer rides the whole booking, maximum 3 hours (same
 **Q65 Cash-only shops.** UPI-direct is the only item payment in v1, so cash-only shops can't be used. Add a cash fallback later (the helper pays and the customer reimburses through the app, capped at ₹500)?
 Default: no fallback in v1; revisit after the pilot.
 **Answer (2026-12-24):** Yes, a cash fallback in v1, capped at ₹500 per booking.
+
+## J. From Phase 1 (2026-12-24)
+
+**Q66 OTP limit per IP.** Many Indian mobile users share one public IP (carrier NAT), so "10 codes per day per IP" could block whole neighbourhoods. The apps now send a device id, and the limit counts per device when one is sent, falling back to IP otherwise.
+Default: keep 10 per day per device; raise the IP-only fallback to 200 per day. (Changing this number needs your OK under the loop rules.)
+Answer:
+
+**Q67 New limits I had to pick in Phase 1.** At most 20 saved places per user; a refresh token re-sent within 10 seconds counts as an app retry, not theft. OK?
+Default: yes.
+Answer:
+
+## K. From Phase 2 (2026-12-24)
+
+**Q68 Real file storage.** Driver documents currently go to a local folder (development only). For real phones and the pilot we need S3 (or similar), which means adding the AWS S3 SDK as a dependency and creating a private bucket in AWS Mumbai.
+Default: S3 in ap-south-1 with a private bucket; I add the SDK when you say yes. You create the bucket and keys (I never touch real cloud accounts).
+Answer:
+
+**Q69 Upload limits I picked.** Files up to 10 MB (JPEG, PNG or PDF), and at most 10 unfinished uploads per driver per day. OK?
+Default: yes.
+Answer:

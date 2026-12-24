@@ -1,0 +1,71 @@
+import request from 'supertest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { grantRole } from '../src/modules/auth/roles.repository.ts';
+import { dbOf } from '../src/db/client.ts';
+import { rolesGrant, PERMISSIONS } from '../src/modules/auth/permissions.ts';
+import { bearer, fakePhone, login, makeTestApp } from './helpers.ts';
+
+const t = makeTestApp();
+const api = () => request(t.app);
+afterAll(() => t.close());
+
+describe('role → permission map (APP_PERMISSIONS.md)', () => {
+  it('gives customers and drivers only their own-account permissions', () => {
+    for (const role of ['CUSTOMER', 'DRIVER'] as const) {
+      expect(rolesGrant([role], 'user:read_any')).toBe(false);
+      expect(rolesGrant([role], 'profile:update_own')).toBe(true);
+    }
+  });
+
+  it('gives admins every permission except acting as a driver', () => {
+    const driverOnly = ['driver_profile:manage_own'];
+    expect(
+      PERMISSIONS.filter((p) => !driverOnly.includes(p)).every((p) => rolesGrant(['ADMIN'], p)),
+    ).toBe(true);
+    expect(rolesGrant(['ADMIN'], 'driver_profile:manage_own')).toBe(false);
+  });
+
+  it('keeps verification and document viewing admin-only (APP_PERMISSIONS.md §4)', () => {
+    for (const p of ['driver_verification:review', 'driver_document:view_any'] as const) {
+      expect(rolesGrant(['CUSTOMER', 'DRIVER'], p)).toBe(false);
+      expect(rolesGrant(['ADMIN'], p)).toBe(true);
+    }
+    expect(rolesGrant(['CUSTOMER'], 'driver:apply')).toBe(true);
+  });
+});
+
+describe('admin user lookup', () => {
+  it('is 401 without a token and 403 for a customer', async () => {
+    const customer = await login(t);
+    await api().get(`/api/v1/admin/users/${customer.user.id}`).expect(401);
+    const res = await api()
+      .get(`/api/v1/admin/users/${customer.user.id}`)
+      .set(bearer(customer.accessToken));
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('works for an admin; the role applies from the next login', async () => {
+    const phone = fakePhone();
+    const before = await login(t, phone);
+    await grantRole(dbOf(t.pool), before.user.id, 'ADMIN');
+    // The old access token still carries only CUSTOMER.
+    await api()
+      .get(`/api/v1/admin/users/${before.user.id}`)
+      .set(bearer(before.accessToken))
+      .expect(403);
+
+    const admin = await login(t, phone);
+    expect(admin.user.roles).toEqual(['ADMIN', 'CUSTOMER']);
+    const someone = await login(t);
+    const res = await api()
+      .get(`/api/v1/admin/users/${someone.user.id}`)
+      .set(bearer(admin.accessToken))
+      .expect(200);
+    expect(res.body.id).toBe(someone.user.id);
+    await api()
+      .get('/api/v1/admin/users/00000000-0000-0000-0000-000000000000')
+      .set(bearer(admin.accessToken))
+      .expect(404);
+  });
+});

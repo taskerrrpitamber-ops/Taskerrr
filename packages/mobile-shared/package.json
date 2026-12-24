@@ -1,0 +1,32 @@
+{
+  "name": "@taskerrr/mobile-shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "*",
+    "expo-router": "*",
+    "expo-secure-store": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "@taskerrr/api-client": "workspace:*",
+    "@taskerrr/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "expo": "~58.1.5",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "@types/react": "~19.3.0"
+  }
+}

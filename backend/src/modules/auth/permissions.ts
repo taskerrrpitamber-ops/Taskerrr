@@ -1,0 +1,34 @@
+import type { Role } from '@taskerrr/shared-types';
+
+// Role → permission map (APP_PERMISSIONS.md §11). Routes check permission names, never role names,
+// so splitting ADMIN into sub-roles later (Q24) is a change to this table only.
+// Ownership and ride-state checks happen in each module's policies, not here.
+const OWN_ACCOUNT = [
+  'profile:read_own',
+  'profile:update_own',
+  'account:delete_own',
+  'saved_location:manage_own',
+  'device:manage_own',
+] as const;
+
+/** Phase 2 (APP_PERMISSIONS.md §4). Every logged-in user may apply to drive and read vehicle types. */
+const EVERYONE = [...OWN_ACCOUNT, 'driver:apply', 'vehicle_type:read'] as const;
+const DRIVER_ONLY = ['driver_profile:manage_own'] as const;
+const ADMIN_ONLY = [
+  'user:read_any',
+  'driver_verification:review',
+  'driver_document:view_any',
+] as const;
+
+export const PERMISSIONS = [...EVERYONE, ...DRIVER_ONLY, ...ADMIN_ONLY] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  CUSTOMER: EVERYONE,
+  DRIVER: [...EVERYONE, ...DRIVER_ONLY],
+  ADMIN: [...EVERYONE, ...ADMIN_ONLY],
+};
+
+export function rolesGrant(roles: readonly Role[], permission: Permission): boolean {
+  return roles.some((role) => ROLE_PERMISSIONS[role].includes(permission));
+}

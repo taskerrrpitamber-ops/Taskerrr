@@ -1,12 +1,20 @@
 import { z } from 'zod';
 
-const envSchema = z.object({
+const baseSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().url(),
   REDIS_URL: z.string().url(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  /** `console` prints login OTPs to stdout and is refused outside development (AI rule R-49). */
+  SMS_PROVIDER: z.enum(['console', 'memory']).default('console'),
+  /** `local` keeps files on this machine; dev and test only. Real S3 arrives with owner approval. */
+  STORAGE_PROVIDER: z.enum(['local']).default('local'),
+  LOCAL_STORAGE_DIR: z.string().default('.uploads'),
+  /** Base URL the apps use to reach this API (signed upload links point here in local storage mode). */
+  PUBLIC_API_URL: z.string().url().optional(),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   CORS_ORIGINS: z
     .string()
     .default('')
@@ -16,6 +24,31 @@ const envSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+});
+
+const envSchema = baseSchema.superRefine((env, ctx) => {
+  // Fail closed: fake SMS providers only where no real person can be texted.
+  if (env.SMS_PROVIDER === 'console' && env.NODE_ENV !== 'development') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SMS_PROVIDER'],
+      message: 'console SMS is only allowed in development',
+    });
+  }
+  if (env.STORAGE_PROVIDER === 'local' && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STORAGE_PROVIDER'],
+      message: 'local storage is not allowed in production',
+    });
+  }
+  if (env.SMS_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SMS_PROVIDER'],
+      message: 'memory SMS is only allowed in tests',
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

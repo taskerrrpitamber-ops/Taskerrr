@@ -1,4 +1,14 @@
-import type { ApiErrorBody, HealthResponse, ReadyResponse } from '@taskerrr/shared-types';
+import type {
+  ApiErrorBody,
+  AuthTokens,
+  AuthUser,
+  Gender,
+  HealthResponse,
+  LoginResponse,
+  OtpRequestResponse,
+  ReadyResponse,
+  SavedLocation,
+} from '@taskerrr/shared-types';
 import { API_PREFIX } from '@taskerrr/shared-types';
 
 // Limits from LOOP_AND_DEADLOCK_RULES.md B4 / B8.
@@ -19,6 +29,8 @@ export class ApiError extends Error {
 export interface ApiClientOptions {
   baseUrl: string;
   getAccessToken?: () => string | undefined;
+  /** Sent as X-Device-Id so OTP limits count per phone handset, not per shared mobile IP. */
+  getDeviceId?: () => string | undefined;
   fetchImpl?: typeof fetch;
   /** Overridable so tests don't wait for real backoff. */
   sleep?: (ms: number) => Promise<void>;
@@ -50,6 +62,8 @@ export function createApiClient(options: ApiClientOptions) {
     if (req.idempotencyKey) headers['Idempotency-Key'] = req.idempotencyKey;
     const token = options.getAccessToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
+    const deviceId = options.getDeviceId?.();
+    if (deviceId) headers['X-Device-Id'] = deviceId;
 
     for (let attempt = 0; ; attempt++) {
       let response: Response | undefined;
@@ -69,6 +83,7 @@ export function createApiClient(options: ApiClientOptions) {
         clearTimeout(timer);
       }
       if (response) {
+        if (response.status === 204) return undefined as T;
         if (response.ok) return (await response.json()) as T;
         if (!isRetryableStatus(response.status) || attempt >= backoff.length) {
           const body = (await response.json().catch(() => undefined)) as ApiErrorBody | undefined;
@@ -83,6 +98,26 @@ export function createApiClient(options: ApiClientOptions) {
     request,
     health: () => request<HealthResponse>('/health'),
     ready: () => request<ReadyResponse>('/ready'),
+
+    // ---- auth (Phase 1). Login calls are not retried: no idempotency key (loop rules B4). ----
+    requestOtp: (phone: string) =>
+      request<OtpRequestResponse>('/auth/otp/request', { method: 'POST', body: { phone } }),
+    verifyOtp: (phone: string, code: string) =>
+      request<LoginResponse>('/auth/otp/verify', { method: 'POST', body: { phone, code } }),
+    refresh: (refreshToken: string) =>
+      request<AuthTokens>('/auth/refresh', { method: 'POST', body: { refreshToken } }),
+    logout: () => request<void>('/auth/logout', { method: 'POST' }),
+
+    // ---- account ----
+    me: () => request<AuthUser>('/me'),
+    updateMe: (patch: { fullName?: string; email?: string | null; gender?: Gender | null }) =>
+      request<AuthUser>('/me', { method: 'PATCH', body: patch }),
+    deleteMe: () => request<void>('/me', { method: 'DELETE' }),
+    savedLocations: () => request<{ items: SavedLocation[] }>('/me/saved-locations'),
+    addSavedLocation: (input: { label: string; address: string; lng: number; lat: number }) =>
+      request<SavedLocation>('/me/saved-locations', { method: 'POST', body: input }),
+    deleteSavedLocation: (id: string) =>
+      request<void>(`/me/saved-locations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   };
 }
 

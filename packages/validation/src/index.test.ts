@@ -19,3 +19,22 @@ describe('validation', () => {
     expect(paginationSchema.parse({}).limit).toBe(20);
   });
 });
+
+describe('driver onboarding inputs', () => {
+  it('normalises licence and registration numbers', async () => {
+    const { licenceNumberSchema, registrationNumberSchema } = await import('./index.ts');
+    expect(licenceNumberSchema.parse('mh01 20110012345')).toBe('MH0120110012345');
+    expect(registrationNumberSchema.parse('mh 01 ab 1234')).toBe('MH01AB1234');
+    expect(registrationNumberSchema.parse('22 BH 1234 AA')).toBe('22BH1234AA');
+    expect(registrationNumberSchema.safeParse('HELLO').success).toBe(false);
+  });
+
+  it('requires a reason to reject', async () => {
+    const { reviewSchema } = await import('./index.ts');
+    expect(reviewSchema.safeParse({ decision: 'APPROVE' }).success).toBe(true);
+    expect(reviewSchema.safeParse({ decision: 'REJECT' }).success).toBe(false);
+    expect(reviewSchema.safeParse({ decision: 'REJECT', reason: 'Photo is blurry' }).success).toBe(
+      true,
+    );
+  });
+});

@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
-import { jwtVerify } from 'jose';
 import { Server } from 'socket.io';
 import { LIMITS } from '../config/limits.ts';
+import type { TokenService } from '../modules/auth/tokens.ts';
 
 export interface SocketUser {
   userId: string;
@@ -13,9 +13,8 @@ export interface SocketUser {
  */
 export function attachSocketServer(
   httpServer: HttpServer,
-  opts: { jwtSecret: string; corsOrigins: string[] },
+  opts: { tokens: TokenService; corsOrigins: string[] },
 ) {
-  const secret = new TextEncoder().encode(opts.jwtSecret);
   const io = new Server(httpServer, {
     cors: { origin: opts.corsOrigins },
     pingInterval: LIMITS.socket.pingIntervalMs,
@@ -25,14 +24,10 @@ export function attachSocketServer(
   io.use(async (socket, next) => {
     const token: unknown = socket.handshake.auth?.token;
     if (typeof token !== 'string' || token.length === 0) return next(new Error('UNAUTHENTICATED'));
-    try {
-      const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
-      if (typeof payload.sub !== 'string') return next(new Error('UNAUTHENTICATED'));
-      (socket.data as { user: SocketUser }).user = { userId: payload.sub };
-      next();
-    } catch {
-      next(new Error('UNAUTHENTICATED'));
-    }
+    const claims = await opts.tokens.verifyAccessToken(token);
+    if (!claims) return next(new Error('UNAUTHENTICATED'));
+    (socket.data as { user: SocketUser }).user = { userId: claims.userId };
+    next();
   });
 
   io.on('connection', (socket) => {

@@ -1,3 +1,12 @@
+import {
+  APP_KINDS,
+  DEVICE_PLATFORMS,
+  DOCUMENT_TYPES,
+  GENDERS,
+  MAX_UPLOAD_BYTES,
+  REVIEW_DECISIONS,
+  UPLOAD_CONTENT_TYPES,
+} from '@taskerrr/shared-types';
 import { z } from 'zod';
 
 /** Longitude first, then latitude (AI rule R-23). */
@@ -26,4 +35,119 @@ export const idempotencyKeySchema = z
 export const paginationSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().max(200).optional(),
+});
+
+// ---- Phase 1: auth and account inputs ----
+
+export const otpRequestSchema = z.object({ phone: indianPhoneSchema });
+
+export const otpVerifySchema = z.object({
+  phone: indianPhoneSchema,
+  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  deviceId: z.string().min(8).max(100).optional(),
+});
+
+export const refreshSchema = z.object({ refreshToken: z.string().min(32).max(200) });
+
+export const profileUpdateSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(100).optional(),
+    email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
+    gender: z.enum(GENDERS).nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+
+export const savedLocationInputSchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  address: z.string().trim().min(1).max(300),
+  lng: lngLatSchema.shape.lng,
+  lat: lngLatSchema.shape.lat,
+});
+
+export const savedLocationUpdateSchema = savedLocationInputSchema
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update')
+  .refine((v) => (v.lng === undefined) === (v.lat === undefined), 'Send lng and lat together');
+
+export const deviceRegisterSchema = z.object({
+  fcmToken: z.string().min(20).max(4096),
+  platform: z.enum(DEVICE_PLATFORMS),
+  app: z.enum(APP_KINDS),
+  appVersion: z.string().max(30).optional(),
+});
+
+export const deviceRemoveSchema = z.object({ fcmToken: z.string().min(20).max(4096) });
+
+// ---- Phase 2: driver onboarding inputs ----
+
+/** Indian driving licence, normalised: e.g. "MH01 20110012345" → "MH0120110012345". */
+export const licenceNumberSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.toUpperCase().replace(/[\s-]/g, ''))
+  .pipe(
+    z.string().regex(/^[A-Z]{2}[0-9A-Z]{8,16}$/, 'Enter the licence number as printed on the card'),
+  );
+
+/** Indian registration, normalised: "MH 01 AB 1234" → "MH01AB1234". Also BH series ("22BH1234AA"). */
+export const registrationNumberSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.toUpperCase().replace(/[\s-]/g, ''))
+  .pipe(
+    z
+      .string()
+      .regex(
+        /^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}|\d{2}BH\d{4}[A-Z]{1,2})$/,
+        'Enter the number plate, e.g. MH01AB1234',
+      ),
+  );
+
+export const driverApplySchema = z.object({ licenceNumber: licenceNumberSchema });
+
+const currentYear = () => new Date().getUTCFullYear();
+export const vehicleInputSchema = z.object({
+  vehicleTypeCode: z.string().trim().toUpperCase().min(2).max(20),
+  registrationNumber: registrationNumberSchema,
+  brand: z.string().trim().min(1).max(40),
+  model: z.string().trim().min(1).max(40),
+  color: z.string().trim().min(1).max(30),
+  manufacturingYear: z.coerce
+    .number()
+    .int()
+    .min(1990)
+    .refine((y) => y <= currentYear() + 1, 'Year is in the future'),
+});
+
+export const vehicleUpdateSchema = vehicleInputSchema
+  .omit({ vehicleTypeCode: true, registrationNumber: true })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+
+export const uploadUrlRequestSchema = z.object({
+  documentType: z.enum(DOCUMENT_TYPES),
+  vehicleId: z.string().uuid().optional(),
+  contentType: z.enum(UPLOAD_CONTENT_TYPES),
+  sizeBytes: z.number().int().min(1).max(MAX_UPLOAD_BYTES, 'Files can be up to 10 MB'),
+});
+
+export const completeUploadSchema = z.object({
+  expiryDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+    .optional(),
+});
+
+export const reviewSchema = z
+  .object({
+    decision: z.enum(REVIEW_DECISIONS),
+    reason: z.string().trim().min(3).max(500).optional(),
+  })
+  .refine((v) => v.decision === 'APPROVE' || v.reason !== undefined, {
+    message: 'A rejection needs a reason the driver can act on',
+    path: ['reason'],
+  });
+
+export const verificationQueueQuerySchema = paginationSchema.extend({
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING'),
 });

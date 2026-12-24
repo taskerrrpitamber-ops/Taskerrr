@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { SignJWT } from 'jose';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTokenService } from '../src/modules/auth/tokens.ts';
 import { attachSocketServer } from '../src/realtime/socket.ts';
 import { testEnv } from './helpers.ts';
 
@@ -13,7 +13,10 @@ const clients: Socket[] = [];
 
 beforeAll(async () => {
   httpServer = createServer();
-  ioServer = attachSocketServer(httpServer, { jwtSecret: testEnv.JWT_SECRET, corsOrigins: [] });
+  ioServer = attachSocketServer(httpServer, {
+    tokens: createTokenService(testEnv.JWT_SECRET),
+    corsOrigins: [],
+  });
   await new Promise<void>((resolve) => httpServer.listen(0, resolve));
   url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 });
@@ -33,11 +36,11 @@ function open(auth: Record<string, unknown>) {
 }
 
 const sign = (secret: string) =>
-  new SignJWT({})
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject('user-123')
-    .setExpirationTime('5m')
-    .sign(new TextEncoder().encode(secret));
+  createTokenService(secret).signAccessToken({
+    userId: 'user-123',
+    sessionId: 'session-1',
+    roles: ['CUSTOMER'],
+  });
 
 describe('socket handshake (APP_PERMISSIONS.md §10)', () => {
   it('rejects a connection without a token', async () => {

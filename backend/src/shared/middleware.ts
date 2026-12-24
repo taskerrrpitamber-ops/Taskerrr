@@ -32,6 +32,8 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
       logger.error({ err: error, requestId: req.id }, 'unhandled error');
       appError = new AppError('INTERNAL', 'Something went wrong');
     }
+    const retryAfter = appError.details?.retryAfterSeconds;
+    if (typeof retryAfter === 'number') res.setHeader('Retry-After', String(retryAfter));
     res.status(appError.status).json(appError.toBody());
   };
 }
