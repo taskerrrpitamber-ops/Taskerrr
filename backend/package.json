@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "grant-admin": "tsx src/scripts/grant-admin.ts",
-    "worker": "tsx src/workers/index.ts"
+    "worker": "tsx src/workers/index.ts",
+    "seed:dev": "tsx src/scripts/seed-dev.ts"
   },
   "dependencies": {
     "@taskerrr/shared-types": "workspace:*",

@@ -31,7 +31,13 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   review) are built; both build/bundle but are not yet checked by a person. Uploads use `LocalStorageProvider`
   (dev/test only) until the owner approves the S3 SDK (Q68). For phones, set `PUBLIC_API_URL` to the Mac's LAN
   address so signed upload links work.
-- Not committed yet: the onboarding and admin screens (waiting for owner approval).
+- Phase 2 screens committed (a0512bc). Open in Phase 2: a person checking the screens; real S3 (Q68).
+- Phase 3 in progress (2026-12-24): backend done and tested (fare_rules, coupons, fare formula with the PDF ₹110
+  test, quotes stored in Redis for 10 min, coupon preview, zone check). Maps use `FakeMapsProvider` (dev/test
+  only) until the owner confirms the provider and creates an API key (Q29). Open: real maps provider, place
+  search, customer map/quote screens. Dev data: `pnpm --filter @taskerrr/backend seed:dev`.
+- Tests reset the taskerrr_test data tables at the start of every run (tests/global-setup.ts).
+- Not committed yet: Phase 3 backend (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker (daily document expiry): `pnpm --filter @taskerrr/backend worker`.
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

@@ -6,6 +6,7 @@ import { createPool } from './config/postgres.ts';
 import { createRedis } from './config/redis.ts';
 import { createSmsProvider } from './modules/auth/sms.ts';
 import { createTokenService } from './modules/auth/tokens.ts';
+import { CachedMapsProvider, FakeMapsProvider } from './modules/maps/maps.ts';
 import { LocalStorageProvider } from './modules/storage/storage.ts';
 import { attachSocketServer } from './realtime/socket.ts';
 import { createLogger } from './shared/logger.ts';
@@ -31,6 +32,7 @@ const app = createApp({
   tokens,
   sms,
   storage,
+  maps: new CachedMapsProvider(new FakeMapsProvider(), redis),
   trustProxy: env.TRUST_PROXY,
 });
 const server = createServer(app);

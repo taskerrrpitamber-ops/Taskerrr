@@ -35,6 +35,7 @@ describe('health and readiness', () => {
       tokens: t.tokens,
       sms: t.sms,
       storage: t.storage,
+      maps: t.maps,
     });
     const started = Date.now();
     const res = await request(downApp).get('/api/v1/ready').expect(503);

@@ -24,6 +24,9 @@ import {
 import { createDriversService } from './modules/drivers/drivers.service.ts';
 import { devStorageRoutes } from './modules/storage/dev-storage.routes.ts';
 import { LocalStorageProvider, type StorageProvider } from './modules/storage/storage.ts';
+import type { MapsProvider } from './modules/maps/maps.ts';
+import { quoteRoutes } from './modules/pricing/quotes.routes.ts';
+import { createQuotesService } from './modules/pricing/quotes.service.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { errorHandler, notFound, requestId } from './shared/middleware.ts';
 
@@ -35,6 +38,7 @@ export interface AppDeps {
   tokens: TokenService;
   sms: SmsProvider;
   storage: StorageProvider;
+  maps: MapsProvider;
   /** Number of proxies in front of the API (for correct client IPs in rate limits). */
   trustProxy?: number;
 }
@@ -59,6 +63,7 @@ export function createApp({
   tokens,
   sms,
   storage,
+  maps,
   trustProxy = 0,
 }: AppDeps): Express {
   const app = express();
@@ -113,6 +118,7 @@ export function createApp({
   api.use('/drivers', driverRoutes(drivers, tokens));
   api.use('/vehicle-types', vehicleTypeRoutes(drivers, tokens));
   api.use('/admin/verification', adminVerificationRoutes(drivers, tokens));
+  api.use('/quotes', quoteRoutes(createQuotesService({ pool, redis, maps }), tokens));
   // Development stand-in for signed S3 links; only exists with the local provider (env refuses it in production).
   if (storage instanceof LocalStorageProvider) api.use('/dev-storage', devStorageRoutes(storage));
 

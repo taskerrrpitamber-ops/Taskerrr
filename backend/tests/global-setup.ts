@@ -17,6 +17,15 @@ export async function setup() {
       dir: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../migrations'),
     });
     await redis.flushdb();
+    // Start every run from empty data tables so leftovers (e.g. overlapping service areas) can't leak between
+    // runs. Keeps migrations, the vehicle-type seed rows and PostGIS's own spatial_ref_sys.
+    const { rows } = await pool.query<{ tablename: string }>(
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+         AND tablename NOT LIKE 'schema_migrations%' AND tablename NOT IN ('vehicle_types', 'spatial_ref_sys')`,
+    );
+    if (rows.length > 0) {
+      await pool.query(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(', ')} CASCADE`);
+    }
   } finally {
     await pool.end();
     redis.disconnect();

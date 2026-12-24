@@ -57,3 +57,6 @@
 | D-047 | 2026-12-24 | `audit_logs` is append-only at database level (trigger refuses UPDATE/DELETE) | Accepted | AI rule R-26 |
 | D-048 | 2026-12-24 | Admin web keeps the refresh token in sessionStorage (cleared with the tab), access token in memory; httpOnly cookies later (Phase 14) | Proposed | Phase 2 |
 | D-049 | 2026-12-24 | Driver documents are photographed with expo-image-picker (camera or gallery, JPEG/PNG); PDF upload later if needed | Proposed | Phase 2 |
+| D-050 | 2026-12-24 | When zones overlap, the smallest active zone containing the point decides pricing | Proposed | Phase 3 |
+| D-051 | 2026-12-24 | Quotes live in Redis for 10 minutes and bookings may only use a stored quote; coupons are only previewed at quote time and redeemed at booking | Proposed | Phase 3 |
+| D-052 | 2026-12-24 | Integration tests empty the taskerrr_test data tables at the start of each run | Accepted | Deterministic tests (R-72) |

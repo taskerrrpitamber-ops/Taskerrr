@@ -8,6 +8,7 @@ import type {
   HealthResponse,
   LoginResponse,
   OtpRequestResponse,
+  Quote,
   ReadyResponse,
   ReviewDecision,
   SavedLocation,
@@ -155,6 +156,14 @@ export function createApiClient(options: ApiClientOptions) {
         method: 'POST',
         body: expiryDate ? { expiryDate } : {},
       }),
+
+    // ---- quotes (Phase 3). Not retried on failure: the customer taps again (no idempotency key). ----
+    createQuote: (input: {
+      pickup: { lng: number; lat: number };
+      drop: { lng: number; lat: number };
+      couponCode?: string;
+    }) => request<Quote>('/quotes', { method: 'POST', body: input }),
+    getQuote: (quoteId: string) => request<Quote>(`/quotes/${encodeURIComponent(quoteId)}`),
 
     // ---- admin verification (Phase 2) ----
     verificationQueue: (params: { status?: string; limit?: number; cursor?: string } = {}) => {

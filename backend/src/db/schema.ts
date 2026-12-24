@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   customType,
   date,
@@ -193,6 +194,57 @@ export const driverDocuments = pgTable('driver_documents', {
   ...timestamps,
 });
 
+// ---- Phase 3 ----
+
+export const fareRules = pgTable('fare_rules', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  serviceAreaId: uuid('service_area_id').notNull(),
+  vehicleTypeId: uuid('vehicle_type_id').notNull(),
+  serviceType: varchar('service_type', { length: 20 }).notNull().default('RIDE'),
+  baseFarePaise: bigint('base_fare_paise', { mode: 'number' }).notNull(),
+  perKmPaise: bigint('per_km_paise', { mode: 'number' }).notNull(),
+  perMinutePaise: bigint('per_minute_paise', { mode: 'number' }).notNull(),
+  minimumFarePaise: bigint('minimum_fare_paise', { mode: 'number' }).notNull(),
+  surgeBps: integer('surge_bps').notNull().default(10000),
+  isActive: boolean('is_active').notNull().default(true),
+  ...timestamps,
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const coupons = pgTable('coupons', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  code: varchar('code', { length: 30 }).notNull().unique(),
+  description: varchar('description', { length: 200 }),
+  discountType: varchar('discount_type', { length: 10 }).notNull(),
+  discountValue: integer('discount_value').notNull(),
+  maximumDiscountPaise: bigint('maximum_discount_paise', { mode: 'number' }),
+  minimumRideAmountPaise: bigint('minimum_ride_amount_paise', { mode: 'number' })
+    .notNull()
+    .default(0),
+  usageLimit: integer('usage_limit'),
+  usedCount: integer('used_count').notNull().default(0),
+  perUserLimit: integer('per_user_limit').notNull().default(1),
+  validFrom: timestamp('valid_from', { withTimezone: true }).notNull(),
+  validUntil: timestamp('valid_until', { withTimezone: true }).notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  ...timestamps,
+});
+
+export const couponRedemptions = pgTable('coupon_redemptions', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  couponId: uuid('coupon_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  rideId: uuid('ride_id'),
+  discountPaise: bigint('discount_paise', { mode: 'number' }).notNull(),
+  ...timestamps,
+});
+
 export const allTables = {
   users,
   userRoles,
@@ -205,4 +257,7 @@ export const allTables = {
   drivers,
   vehicles,
   driverDocuments,
+  fareRules,
+  coupons,
+  couponRedemptions,
 };

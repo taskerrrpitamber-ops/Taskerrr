@@ -273,6 +273,12 @@ Answer:
 Default: S3 in ap-south-1 with a private bucket; I add the SDK when you say yes. You create the bucket and keys (I never touch real cloud accounts).
 Answer:
 
-**Q69 Upload limits I picked.** Files up to 10 MB (JPEG, PNG or PDF), and at most 10 unfinished uploads per driver per day. OK?
+**Q69 Upload limits I picked.** Files up to 10 MB (JPEG, PNG or PDF), and at most 10 unfinished uploads per driver per day. Also from Phase 3: at most 30 fare quotes per user per minute (map lookups cost money). OK?
 Default: yes.
+Answer:
+
+## L. From Phase 3 (2026-12-24)
+
+**Q70 ★ Maps provider and key (blocks the customer map screens).** Q29's default is Google Maps. To build the map, place search and real road distances, I need: (1) your confirmation of the provider, (2) a Maps API key you create and put in `backend/.env` (I never read that file), and (3) your OK to add `react-native-maps` to the customer app. Calls cost money per request, so I'll keep using the fake provider in tests.
+Default: wait; keep the fake provider until you confirm.
 Answer:

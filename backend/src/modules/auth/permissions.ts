@@ -12,7 +12,8 @@ const OWN_ACCOUNT = [
 ] as const;
 
 /** Phase 2 (APP_PERMISSIONS.md §4). Every logged-in user may apply to drive and read vehicle types. */
-const EVERYONE = [...OWN_ACCOUNT, 'driver:apply', 'vehicle_type:read'] as const;
+/** Phase 3: anyone logged in can get a quote (APP_PERMISSIONS.md §5; blocked users are refused at booking). */
+const EVERYONE = [...OWN_ACCOUNT, 'driver:apply', 'vehicle_type:read', 'quote:create'] as const;
 const DRIVER_ONLY = ['driver_profile:manage_own'] as const;
 const ADMIN_ONLY = [
   'user:read_any',

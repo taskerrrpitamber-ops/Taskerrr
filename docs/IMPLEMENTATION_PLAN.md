@@ -394,9 +394,9 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 ### Phase 3 — Maps, quotes and fares
 
-- [ ] Tables: fare_rules (seeded from the PDF), coupons, coupon_redemptions
+- [x] Tables: fare_rules (seeded from the PDF), coupons, coupon_redemptions
 - [ ] `MapsProvider` interface: place autocomplete proxy, geocoding, route distance and duration (cached briefly)
-- [ ] `POST /quotes` (server-side fares, quote stored in Redis); coupon validation
+- [x] `POST /quotes` (server-side fares, quote stored in Redis); coupon validation
 - [ ] Customer app: map home screen, pickup and drop search, saved places, vehicle list with fares
 
 **Done when:** fare unit tests reproduce the PDF's ₹110 example; a booking can only use a server-stored quote.

@@ -44,4 +44,7 @@ export const LIMITS = {
     maxUnfinishedUploadsPerDay: 10,
   },
   documentExpiry: { batchSize: 500, maxBatches: 100 },
+  /** Quotes are stored server-side so a booking can only use a server price (AI rule R-21). */
+  quotes: { ttlSec: 600, perUserPerMinute: 30 },
+  maps: { routeCacheTtlSec: 600 },
 } as const;

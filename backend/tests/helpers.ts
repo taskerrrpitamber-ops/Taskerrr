@@ -10,6 +10,7 @@ import { createPool } from '../src/config/postgres.ts';
 import { createRedis } from '../src/config/redis.ts';
 import { MemorySmsProvider } from '../src/modules/auth/sms.ts';
 import { createTokenService } from '../src/modules/auth/tokens.ts';
+import { FakeMapsProvider } from '../src/modules/maps/maps.ts';
 import { LocalStorageProvider } from '../src/modules/storage/storage.ts';
 import { createLogger } from '../src/shared/logger.ts';
 
@@ -30,7 +31,17 @@ export function makeTestApp() {
   const tokens = createTokenService(testEnv.JWT_SECRET);
   const storageDir = mkdtempSync(path.join(tmpdir(), 'taskerrr-storage-'));
   const storage = new LocalStorageProvider(storageDir, testEnv.JWT_SECRET, 'http://api.test');
-  const app = createApp({ pool, redis, logger: testLogger, corsOrigins: [], tokens, sms, storage });
+  const maps = new FakeMapsProvider();
+  const app = createApp({
+    pool,
+    redis,
+    logger: testLogger,
+    corsOrigins: [],
+    tokens,
+    sms,
+    storage,
+    maps,
+  });
   return {
     app,
     pool,
@@ -38,6 +49,7 @@ export function makeTestApp() {
     sms,
     tokens,
     storage,
+    maps,
     close: async () => {
       await pool.end();
       redis.disconnect();

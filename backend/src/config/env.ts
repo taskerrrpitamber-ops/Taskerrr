@@ -14,6 +14,8 @@ const baseSchema = z.object({
   LOCAL_STORAGE_DIR: z.string().default('.uploads'),
   /** Base URL the apps use to reach this API (signed upload links point here in local storage mode). */
   PUBLIC_API_URL: z.string().url().optional(),
+  /** `fake` estimates routes from straight-line distance; never allowed in production (fares would be wrong). */
+  MAPS_PROVIDER: z.enum(['fake']).default('fake'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   CORS_ORIGINS: z
     .string()
@@ -33,6 +35,13 @@ const envSchema = baseSchema.superRefine((env, ctx) => {
       code: 'custom',
       path: ['SMS_PROVIDER'],
       message: 'console SMS is only allowed in development',
+    });
+  }
+  if (env.MAPS_PROVIDER === 'fake' && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['MAPS_PROVIDER'],
+      message: 'fake maps are not allowed in production',
     });
   }
   if (env.STORAGE_PROVIDER === 'local' && env.NODE_ENV === 'production') {

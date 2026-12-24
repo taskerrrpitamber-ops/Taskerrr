@@ -151,3 +151,17 @@ export const reviewSchema = z
 export const verificationQueueQuerySchema = paginationSchema.extend({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING'),
 });
+
+// ---- Phase 3: quotes ----
+
+export const couponCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{3,30}$/, 'Coupon codes are 3–30 letters or digits');
+
+export const quoteRequestSchema = z.object({
+  pickup: lngLatSchema,
+  drop: lngLatSchema,
+  couponCode: couponCodeSchema.optional(),
+});
