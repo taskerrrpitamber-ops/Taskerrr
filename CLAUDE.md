@@ -51,7 +51,7 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   offer cards with countdown, accept/decline, current-ride card. Realtime client in `packages/mobile-shared`.
   Verified by bundling and a live API+worker smoke run using the real api-client and socket.io-client; not yet
   on a phone. Background location needs a development build (Q73).
-- Not committed yet: Phase 4 app screens (waiting for owner approval).
+- Phase 4 app screens committed (f98da27). Next session: test both apps on real phones, then Phase 5 (trip).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.
