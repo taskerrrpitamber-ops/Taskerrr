@@ -1,10 +1,14 @@
-import { ApiStatus } from '@/components/api-status';
+'use client';
+
+import { AdminGate } from '@/components/admin-gate';
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-2">
-      <h1 className="text-3xl font-semibold">Taskerrr Admin</h1>
-      <ApiStatus />
-    </main>
+    <AdminGate>
+      <h1 className="mb-4 text-2xl font-semibold">Welcome</h1>
+      <a className="text-teal-700 underline" href="/verification">
+        Driver verification queue →
+      </a>
+    </AdminGate>
   );
 }

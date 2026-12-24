@@ -218,6 +218,9 @@ importers:
 
   apps/admin-dashboard:
     dependencies:
+      '@tanstack/react-query':
+        specifier: ^5.108.9
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       '@taskerrr/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
@@ -374,6 +377,9 @@ importers:
       expo-constants:
         specifier: ~58.0.16
         version: 58.0.16(7043ebc555addcdd0f4c2c9636df514c)
+      expo-image-picker:
+        specifier: ~58.0.10
+        version: 58.0.10(23885bb2fb25e19011a992a168ad01af)
       expo-linking:
         specifier: ~58.0.18
         version: 58.0.18(ff78f2fdfe553801d08ab34e6189bd72)
@@ -3604,6 +3610,16 @@ packages:
       expo: '*'
       react: '*'
       react-native: '*'
+
+  expo-image-loader@58.0.3:
+    resolution: {integrity: sha512-zlHudxC8OObyqCHmvdxJqURI7886KJ0cUJyn7R/a8FOD9fP837xKDN+u4SIt7XsSSVPNXzMd4Y7mN0pmup8NGA==}
+    peerDependencies:
+      expo: '*'
+
+  expo-image-picker@58.0.10:
+    resolution: {integrity: sha512-yqQC9UYMWSUxk6U0jaS1vE1w+b9Ru0FJmQ3KjUf9Q9oVg5xBxmg8+Ts+usazMAuPoskNIXJ++VZ+uK6br9yUGQ==}
+    peerDependencies:
+      expo: '*'
 
   expo-keep-awake@58.0.4:
     resolution: {integrity: sha512-zXJJRBwMpWl2Q2Aj9rksMe1ncz6aphOPqYnG3rTkCFALZiM22xQCqpQqBloDcQ6g4RdGTy++lRnsDX7MWpK1qw==}
@@ -8855,6 +8871,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
+    dependencies:
+      '@tanstack/query-core': 5.108.9
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.4
+
   '@ts-graphviz/adapter@2.0.6':
     dependencies:
       '@ts-graphviz/common': 2.1.5
@@ -10675,6 +10698,45 @@ snapshots:
       - expo-constants
       - expo-linking
       - expo-router
+      - react-native-gesture-handler
+      - react-native-reanimated
+      - react-native-safe-area-context
+      - react-native-screens
+      - react-native-worklets
+      - supports-color
+
+  expo-image-loader@58.0.3(23885bb2fb25e19011a992a168ad01af):
+    dependencies:
+      expo: 58.1.5(91e13a72863dfe0785a8d53827333065)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-constants
+      - expo-linking
+      - expo-router
+      - react-native
+      - react-native-gesture-handler
+      - react-native-reanimated
+      - react-native-safe-area-context
+      - react-native-screens
+      - react-native-worklets
+      - supports-color
+
+  expo-image-picker@58.0.10(23885bb2fb25e19011a992a168ad01af):
+    dependencies:
+      expo: 58.1.5(91e13a72863dfe0785a8d53827333065)
+      expo-image-loader: 58.0.3(23885bb2fb25e19011a992a168ad01af)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-constants
+      - expo-linking
+      - expo-router
+      - react-native
       - react-native-gesture-handler
       - react-native-reanimated
       - react-native-safe-area-context

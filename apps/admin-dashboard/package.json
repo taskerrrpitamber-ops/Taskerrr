@@ -10,11 +10,12 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "@taskerrr/api-client": "workspace:*",
+    "@taskerrr/shared-types": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@taskerrr/api-client": "workspace:*",
-    "@taskerrr/shared-types": "workspace:*"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

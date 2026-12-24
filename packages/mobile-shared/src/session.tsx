@@ -27,6 +27,8 @@ export interface Session {
   requestOtp: (phone: string) => Promise<void>;
   verifyOtp: (phone: string, code: string) => Promise<void>;
   updateProfile: (patch: { fullName?: string; email?: string | null }) => Promise<void>;
+  /** Fetch fresh tokens and user, e.g. after applying to drive adds the DRIVER role. */
+  reload: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -149,12 +151,19 @@ export function SessionProvider({
       updateProfile: async (patch) => {
         setUser(await authed((c) => c.updateMe(patch)));
       },
+      reload: async () => {
+        if (!(await refreshTokens())) {
+          await signOutLocally();
+          return;
+        }
+        setUser(await api.me());
+      },
       logout: async () => {
         await authed((c) => c.logout()).catch(() => undefined);
         await signOutLocally();
       },
     }),
-    [app, status, user, api, authed, signOutLocally],
+    [app, status, user, api, authed, refreshTokens, signOutLocally],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

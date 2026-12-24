@@ -26,10 +26,12 @@ It has a customer app and a driver app (React Native + Expo), a customer website
 - Phase 1 in progress (2026-12-24): backend auth/accounts done and tested; mobile login, profile, home and
   saved-places screens built in `packages/mobile-shared` (both apps bundle). Open: testing on real phones;
   "add saved place" UI waits for maps (Phase 3).
-- Phase 2 in progress (2026-12-24): backend done and tested (apply, vehicles, document uploads, admin
-  review with audit log, daily expiry job). Uploads use `LocalStorageProvider` (dev/test only) until the owner
-  approves the S3 SDK. Open: driver onboarding screens, first admin screens, real S3.
-- Not committed yet: all Phase 1 and Phase 2 work (waiting for owner approval to commit).
+- Phase 2 in progress (2026-12-24): backend done and tested (commit fb36dd7). Driver onboarding screens
+  (`apps/driver-mobile/src/onboarding`) and first admin screens (login, verification queue, driver detail with
+  review) are built; both build/bundle but are not yet checked by a person. Uploads use `LocalStorageProvider`
+  (dev/test only) until the owner approves the S3 SDK (Q68). For phones, set `PUBLIC_API_URL` to the Mac's LAN
+  address so signed upload links work.
+- Not committed yet: the onboarding and admin screens (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker (daily document expiry): `pnpm --filter @taskerrr/backend worker`.
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

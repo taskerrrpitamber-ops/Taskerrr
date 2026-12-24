@@ -55,3 +55,5 @@
 | D-045 | 2026-12-24 | Uploads go through a `StorageProvider` interface; a local, HMAC-signed provider serves dev and tests (refused in production) until S3 is approved | Proposed | Phase 2 |
 | D-046 | 2026-12-24 | Approving a driver needs approved licence + profile photo; approving a vehicle needs approved RC + insurance (Q22 default) | Proposed | Phase 2 |
 | D-047 | 2026-12-24 | `audit_logs` is append-only at database level (trigger refuses UPDATE/DELETE) | Accepted | AI rule R-26 |
+| D-048 | 2026-12-24 | Admin web keeps the refresh token in sessionStorage (cleared with the tab), access token in memory; httpOnly cookies later (Phase 14) | Proposed | Phase 2 |
+| D-049 | 2026-12-24 | Driver documents are photographed with expo-image-picker (camera or gallery, JPEG/PNG); PDF upload later if needed | Proposed | Phase 2 |

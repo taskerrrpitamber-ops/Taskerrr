@@ -2,12 +2,20 @@ import type {
   ApiErrorBody,
   AuthTokens,
   AuthUser,
+  DocumentType,
+  DriverProfile,
   Gender,
   HealthResponse,
   LoginResponse,
   OtpRequestResponse,
   ReadyResponse,
+  ReviewDecision,
   SavedLocation,
+  UploadContentType,
+  UploadUrlResponse,
+  VehicleType,
+  VerificationQueueItem,
+  ViewUrlResponse,
 } from '@taskerrr/shared-types';
 import { API_PREFIX } from '@taskerrr/shared-types';
 
@@ -118,6 +126,65 @@ export function createApiClient(options: ApiClientOptions) {
       request<SavedLocation>('/me/saved-locations', { method: 'POST', body: input }),
     deleteSavedLocation: (id: string) =>
       request<void>(`/me/saved-locations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+    // ---- driver onboarding (Phase 2) ----
+    vehicleTypes: () => request<{ items: VehicleType[] }>('/vehicle-types'),
+    applyToDrive: (licenceNumber: string) =>
+      request<DriverProfile>('/drivers/apply', { method: 'POST', body: { licenceNumber } }),
+    driverMe: () => request<DriverProfile>('/drivers/me'),
+    addVehicle: (input: {
+      vehicleTypeCode: string;
+      registrationNumber: string;
+      brand: string;
+      model: string;
+      color: string;
+      manufacturingYear: number;
+    }) => request<DriverProfile>('/drivers/me/vehicles', { method: 'POST', body: input }),
+    documentUploadUrl: (input: {
+      documentType: DocumentType;
+      vehicleId?: string;
+      contentType: UploadContentType;
+      sizeBytes: number;
+    }) =>
+      request<UploadUrlResponse>('/drivers/me/documents/upload-url', {
+        method: 'POST',
+        body: input,
+      }),
+    completeDocument: (documentId: string, expiryDate?: string) =>
+      request<DriverProfile>(`/drivers/me/documents/${encodeURIComponent(documentId)}/complete`, {
+        method: 'POST',
+        body: expiryDate ? { expiryDate } : {},
+      }),
+
+    // ---- admin verification (Phase 2) ----
+    verificationQueue: (params: { status?: string; limit?: number; cursor?: string } = {}) => {
+      const query = new URLSearchParams(
+        Object.entries(params)
+          .filter((e): e is [string, string] => e[1] !== undefined)
+          .map(([k, v]) => [k, String(v)]),
+      );
+      return request<{ items: VerificationQueueItem[]; nextCursor: string | null }>(
+        `/admin/verification/drivers?${query.toString()}`,
+      );
+    },
+    verificationDriver: (driverId: string) =>
+      request<DriverProfile & { isBlocked: boolean }>(
+        `/admin/verification/drivers/${encodeURIComponent(driverId)}`,
+      ),
+    review: (
+      target: 'drivers' | 'vehicles' | 'documents',
+      id: string,
+      decision: ReviewDecision,
+      reason?: string,
+    ) =>
+      request<DriverProfile & { isBlocked: boolean }>(
+        `/admin/verification/${target}/${encodeURIComponent(id)}/review`,
+        { method: 'POST', body: reason ? { decision, reason } : { decision } },
+      ),
+    adminDocumentViewUrl: (documentId: string) =>
+      request<ViewUrlResponse>(
+        `/admin/verification/documents/${encodeURIComponent(documentId)}/view-url`,
+      ),
   };
 }
 
