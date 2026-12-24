@@ -7,7 +7,7 @@ import { AppError } from '../../shared/errors.ts';
 import { isUniqueViolation, pgConstraint } from '../../shared/pg-errors.ts';
 import { withTransaction } from '../../shared/transaction.ts';
 import { findDriverForDispatch, setAvailability } from '../drivers/drivers.repository.ts';
-import { findRide } from '../rides/rides.repository.ts';
+import { findActiveRideForDriver, findRide } from '../rides/rides.repository.ts';
 import type { RideEvents } from '../rides/rides.service.ts';
 import { assignDriverToRide } from '../rides/state-machine.ts';
 import * as offers from './offers.repository.ts';
@@ -95,6 +95,10 @@ export function createDispatchService({
           created.map((o) => o.driverId),
         );
       return created.map((o) => o.id);
+    },
+
+    async activeRide(userId: string): Promise<Ride | null> {
+      return (await findActiveRideForDriver(db, (await ownDriver(userId)).id))?.ride ?? null;
     },
 
     async pendingOffers(userId: string): Promise<RideOffer[]> {

@@ -54,6 +54,11 @@ export function driverOfferRoutes(dispatch: DispatchService, tokens: TokenServic
     res.json({ items: await dispatch.pendingOffers(requireAuth(req).userId) });
   });
 
+  // The driver's current ride (REST resync, AI rule R-53). Lives here: same permission as answering offers.
+  router.get('/active-ride', async (req, res) => {
+    res.json({ ride: await dispatch.activeRide(requireAuth(req).userId) });
+  });
+
   router.post('/:id/accept', async (req, res) => {
     res.json(await dispatch.acceptOffer(requireAuth(req).userId, idParam(req.params.id)));
   });

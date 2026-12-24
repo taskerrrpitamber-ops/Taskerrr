@@ -8,7 +8,10 @@ import type {
   HealthResponse,
   LoginResponse,
   OtpRequestResponse,
+  LocationAck,
+  LocationUpdate,
   PaymentMethod,
+  PresenceState,
   Quote,
   Ride,
   RideOffer,
@@ -189,6 +192,14 @@ export function createApiClient(options: ApiClientOptions) {
     driverOffers: () => request<{ items: RideOffer[] }>('/drivers/me/offers'),
     acceptOffer: (offerId: string) =>
       request<Ride>(`/drivers/me/offers/${encodeURIComponent(offerId)}/accept`, { method: 'POST' }),
+    driverActiveRide: () => request<{ ride: Ride | null }>('/drivers/me/offers/active-ride'),
+    presence: () => request<PresenceState>('/drivers/me/presence'),
+    goOnline: (input: { vehicleId: string; lng: number; lat: number }) =>
+      request<PresenceState>('/drivers/me/online', { method: 'POST', body: input }),
+    goOffline: () => request<PresenceState>('/drivers/me/offline', { method: 'POST' }),
+    /** HTTP fallback when the socket is down; each update replaces the last, so it is never retried. */
+    sendLocation: (update: LocationUpdate) =>
+      request<LocationAck>('/drivers/me/location', { method: 'POST', body: update }),
     declineOffer: (offerId: string) =>
       request<void>(`/drivers/me/offers/${encodeURIComponent(offerId)}/decline`, {
         method: 'POST',

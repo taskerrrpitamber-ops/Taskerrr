@@ -206,3 +206,14 @@ export async function releaseCoupon(db: Db, couponId: string, rideId: string): P
       sql`UPDATE coupons SET used_count = used_count - 1 WHERE id = ${couponId} AND used_count > 0`,
     );
 }
+
+/** The driver's current ride, so a restarted driver app finds its way back (AI rule R-53). */
+export async function findActiveRideForDriver(
+  db: Db,
+  driverId: string,
+): Promise<RideRecord | undefined> {
+  const { rows } = await db.execute<RideRowSql>(sql`${SELECT_RIDE}
+    WHERE r.driver_id = ${driverId}
+      AND r.ride_status IN ('ACCEPTED','DRIVER_ARRIVING','DRIVER_ARRIVED','OTP_VERIFIED','IN_PROGRESS')`);
+  return rows[0] ? toRecord(rows[0]) : undefined;
+}

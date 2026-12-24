@@ -30,6 +30,12 @@
           "cameraPermission": "Taskerrr Driver uses the camera to photograph your licence, vehicle papers and profile photo.",
           "photosPermission": "Taskerrr Driver lets you choose photos of your documents from your gallery."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Taskerrr Driver uses your location while you are online so nearby riders can be matched to you."
+        }
       ]
     ],
     "scheme": "taskerrr-driver"

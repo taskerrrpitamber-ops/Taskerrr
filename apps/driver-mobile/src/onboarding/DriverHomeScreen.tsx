@@ -21,6 +21,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DOCUMENT_LABELS, STATUS_LABELS } from './documents.ts';
+import { DriverConsole } from './DriverConsole.tsx';
 
 export const DRIVER_ME_KEY = ['driver-me'];
 
@@ -125,7 +126,7 @@ export function DriverHomeScreen() {
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
       <Screen>
-        <Title>Driver sign-up</Title>
+        <Title>{p && p.onlineBlockers.length === 0 ? 'Taskerrr Driver' : 'Driver sign-up'}</Title>
         {profile.isPending ? <ActivityIndicator /> : null}
         <ErrorText message={profile.error ? errorMessage(profile.error) : null} />
 
@@ -133,7 +134,9 @@ export function DriverHomeScreen() {
           <ApplyForm onApplied={() => queryClient.invalidateQueries({ queryKey: DRIVER_ME_KEY })} />
         ) : null}
 
-        {p ? (
+        {p && p.onlineBlockers.length === 0 ? <DriverConsole profile={p} /> : null}
+
+        {p && p.onlineBlockers.length > 0 ? (
           <>
             <View
               style={[

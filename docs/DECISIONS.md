@@ -68,3 +68,5 @@
 | D-058 | 2026-12-25 | Location ordering compares only the phone's own timestamps; going online stores no device time | Accepted | Bug found in Phase 4 tests (clock skew would drop all updates) |
 | D-059 | 2026-12-25 | BullMQ job ids use '-' (`timeout-{ride}-{round}`) because BullMQ 6 rejects ':' | Accepted | Loop rules B3 wording updated with owner approval (2026-12-25) |
 | D-060 | 2026-12-25 | Each dispatch round skips drivers already offered the ride before picking the nearest N | Accepted | Bug found in Phase 4 (round 2 could be filled by round 1's drivers) |
+| D-061 | 2026-12-25 | Until maps (Q70): pickup is the phone's current location, drop is a saved place, and places are saved from where the phone is | Proposed | Phase 4 apps |
+| D-062 | 2026-12-25 | Driver location is shared while the app is open; background sharing waits for a development build (Q73) | Proposed | Phase 4 apps |

@@ -273,6 +273,28 @@ describe('offers', () => {
     ).toBe('OFFER_EXPIRED');
   });
 
+  it('shows the driver their current ride (resync after an app restart)', async () => {
+    const c = await makeCustomer(t);
+    const { ride } = await bookRide(t, c.token);
+    const d = await makeApprovedDriver(t);
+    await api()
+      .get('/api/v1/drivers/me/offers/active-ride')
+      .set(bearer(d.token))
+      .expect(200, { ride: null });
+    const [offerId] = await dispatch.createOffersForRound(ride.id, 1, [
+      { driverId: d.driverId, pickupDistanceMeters: 300 },
+    ]);
+    await api()
+      .post(`/api/v1/drivers/me/offers/${offerId}/accept`)
+      .set(bearer(d.token))
+      .expect(200);
+    const res = await api()
+      .get('/api/v1/drivers/me/offers/active-ride')
+      .set(bearer(d.token))
+      .expect(200);
+    expect(res.body.ride).toMatchObject({ id: ride.id, status: 'ACCEPTED' });
+  });
+
   it("can't accept someone else's offer, and customers can't use offer routes", async () => {
     const c = await makeCustomer(t);
     const { ride } = await bookRide(t, c.token);

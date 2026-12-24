@@ -29,6 +29,10 @@ export interface Session {
   updateProfile: (patch: { fullName?: string; email?: string | null }) => Promise<void>;
   /** Fetch fresh tokens and user, e.g. after applying to drive adds the DRIVER role. */
   reload: () => Promise<void>;
+  /** For the realtime socket handshake (always the newest token). */
+  getAccessToken: () => string | undefined;
+  /** Single-flight token refresh; false when the session is gone. */
+  refreshTokens: () => Promise<boolean>;
   logout: () => Promise<void>;
 }
 
@@ -151,6 +155,8 @@ export function SessionProvider({
       updateProfile: async (patch) => {
         setUser(await authed((c) => c.updateMe(patch)));
       },
+      getAccessToken: () => accessToken.current,
+      refreshTokens,
       reload: async () => {
         if (!(await refreshTokens())) {
           await signOutLocally();

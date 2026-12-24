@@ -293,3 +293,9 @@ Answer:
 Default: Taskerrr absorbs it; drivers always get the full fare.
 Answer:
 
+## N. From the Phase 4 apps (2026-12-25)
+
+**Q73 Background location for drivers.** Drivers must keep sharing location when the screen is off. That needs a "development build" of the driver app (Expo EAS, free tier is enough to start), an Android foreground-service notification ("You are online"), and a Play Store location declaration later. It needs an Expo account that you create.
+Default: build it right after you create the Expo account; until then location is shared only while the app is open.
+Answer:
+

@@ -1,5 +1,3 @@
-import { HomeScreen } from '@taskerrr/mobile-shared';
+import { CustomerHomeScreen } from '../booking/CustomerHomeScreen.tsx';
 
-export default function Home() {
-  return <HomeScreen subtitle="Booking rides, helpers and parcels arrives in the next phases." />;
-}
+export default CustomerHomeScreen;

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SessionProvider } from '@taskerrr/mobile-shared';
+import { RealtimeProvider, SessionProvider } from '@taskerrr/mobile-shared';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -11,8 +11,10 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider baseUrl={API_URL} app="CUSTOMER">
-        <Stack screenOptions={{ headerShown: false }} />
-        <StatusBar style="dark" />
+        <RealtimeProvider baseUrl={API_URL}>
+          <Stack screenOptions={{ headerShown: false }} />
+          <StatusBar style="dark" />
+        </RealtimeProvider>
       </SessionProvider>
     </QueryClientProvider>
   );

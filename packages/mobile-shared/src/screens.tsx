@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { currentLngLat, LocationUnavailableError } from './location.ts';
 import { errorMessage, useSession } from './session.tsx';
 import { Button, colors, ErrorText, Field, Hint, Screen, Title } from './ui.tsx';
 
@@ -176,11 +177,46 @@ export function SavedPlacesScreen() {
     mutationFn: (id: string) => authed((api) => api.deleteSavedLocation(id)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+  const [label, setLabel] = useState('');
+  const [address, setAddress] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
+  // Until maps arrive (Q70), a place is saved from where the phone is right now.
+  const add = useMutation({
+    mutationFn: async () => {
+      const here = await currentLngLat();
+      return authed((api) =>
+        api.addSavedLocation({ label: label.trim(), address: address.trim(), ...here }),
+      );
+    },
+    onSuccess: () => {
+      setLabel('');
+      setAddress('');
+      setAddError(null);
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+    onError: (e) =>
+      setAddError(e instanceof LocationUnavailableError ? e.message : errorMessage(e)),
+  });
 
   return (
     <Screen>
       <Title>Saved places</Title>
-      <Hint>Adding places by map arrives with maps in Phase 3.</Hint>
+      <Hint>Stand at the place and save it. Choosing places on a map comes later.</Hint>
+      <Field label="Name (e.g. Home)" value={label} onChangeText={setLabel} maxLength={40} />
+      <Field
+        label="Address or landmark"
+        value={address}
+        onChangeText={setAddress}
+        maxLength={300}
+      />
+      <ErrorText message={addError} />
+      <Button
+        title="Save my current location"
+        busy={add.isPending}
+        onPress={() =>
+          label.trim() && address.trim() ? add.mutate() : setAddError('Enter a name and an address')
+        }
+      />
       {places.isPending ? <ActivityIndicator /> : null}
       <ErrorText
         message={
