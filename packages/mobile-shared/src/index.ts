@@ -9,3 +9,4 @@ export {
 export * from './ui.tsx';
 export { RealtimeProvider, useRealtime, useRealtimeEvent } from './realtime.tsx';
 export { currentLngLat, LocationUnavailableError } from './location.ts';
+export { EmergencyContactsScreen, SosButton } from './safety.tsx';

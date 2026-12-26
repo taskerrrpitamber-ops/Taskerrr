@@ -46,6 +46,11 @@ export function CustomerHomeScreen() {
       )}
       <Hint>Helpers, parcels and rentals are coming soon.</Hint>
       <Button title="Saved places" kind="plain" onPress={() => router.push('/saved-places')} />
+      <Button
+        title="Emergency contacts"
+        kind="plain"
+        onPress={() => router.push('/emergency-contacts')}
+      />
       <Button title="Edit profile" kind="plain" onPress={() => router.push('/profile')} />
       <Button
         title="Log out"

@@ -10,10 +10,16 @@ import {
   useRealtimeEvent,
   useSession,
 } from '@taskerrr/mobile-shared';
-import type { DriverProfile, Ride, RideOffer } from '@taskerrr/shared-types';
+import {
+  isTerminalRideStatus,
+  type DriverProfile,
+  type Ride,
+  type RideOffer,
+} from '@taskerrr/shared-types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { TripPanel, TripSummary } from './TripPanel.tsx';
 import { useLocationSharing } from './useLocationSharing.ts';
 
 const rupees = (paise: number) => `₹${Math.round(paise / 100)}`;
@@ -67,25 +73,6 @@ function OfferCard({
   );
 }
 
-function RideCard({ ride }: { ride: Ride }) {
-  return (
-    <View style={styles.ride}>
-      <Text style={styles.big}>Ride accepted</Text>
-      <Text style={styles.sub}>
-        Pickup:{' '}
-        {ride.pickup.address ?? `${ride.pickup.lat.toFixed(5)}, ${ride.pickup.lng.toFixed(5)}`}
-      </Text>
-      <Text style={styles.sub}>
-        Drop: {ride.drop.address ?? `${ride.drop.lat.toFixed(5)}, ${ride.drop.lng.toFixed(5)}`}
-      </Text>
-      <Text style={styles.sub}>
-        {rupees(ride.totalPaise)} · {ride.paymentMethod === 'CASH' ? 'collect cash' : 'paid online'}
-      </Text>
-      <Hint>Arrival, ride OTP and trip screens arrive in Phase 5.</Hint>
-    </View>
-  );
-}
-
 /** For approved drivers: online toggle, location sharing, live offers, current ride. */
 export function DriverConsole({ profile }: { profile: DriverProfile }) {
   const { authed } = useSession();
@@ -96,6 +83,7 @@ export function DriverConsole({ profile }: { profile: DriverProfile }) {
   );
   const [vehicleId, setVehicleId] = useState(usable[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [finished, setFinished] = useState<Ride | null>(null);
   const [toggling, setToggling] = useState(false);
 
   const presence = useQuery({
@@ -134,24 +122,23 @@ export function DriverConsole({ profile }: { profile: DriverProfile }) {
       items: (prev?.items ?? []).filter((o) => o.rideId !== rideId),
     })),
   );
-  useRealtimeEvent('ride:status', (ride) => {
-    queryClient.setQueryData<{ ride: Ride | null }>(['driver-ride'], (prev) => {
-      if (prev?.ride && prev.ride.id === ride.id && prev.ride.statusVersion >= ride.statusVersion)
-        return prev;
-      return {
-        ride: [
-          'ACCEPTED',
-          'DRIVER_ARRIVING',
-          'DRIVER_ARRIVED',
-          'OTP_VERIFIED',
-          'IN_PROGRESS',
-        ].includes(ride.status)
-          ? ride
-          : null,
-      };
-    });
+  /** One place that applies ride updates (socket, accept, trip steps). Older versions never win (AI rule R-52). */
+  function applyRide(ride: Ride) {
+    const prev = queryClient.getQueryData<{ ride: Ride | null }>(['driver-ride'])?.ride ?? null;
+    if (prev && prev.id === ride.id && prev.statusVersion >= ride.statusVersion) return;
+    if (isTerminalRideStatus(ride.status)) setFinished(ride);
+    const active = [
+      'ACCEPTED',
+      'DRIVER_ARRIVING',
+      'DRIVER_ARRIVED',
+      'OTP_VERIFIED',
+      'IN_PROGRESS',
+    ].includes(ride.status);
+    // SEARCHING here means this driver cancelled and the ride went back to dispatch: it simply leaves the screen.
+    queryClient.setQueryData(['driver-ride'], { ride: active ? ride : null });
     void queryClient.invalidateQueries({ queryKey: ['presence'] });
-  });
+  }
+  useRealtimeEvent('ride:status', applyRide);
 
   async function toggle(next: boolean) {
     setToggling(true);
@@ -183,7 +170,7 @@ export function DriverConsole({ profile }: { profile: DriverProfile }) {
     try {
       if (accept) {
         const ride = await authed((api) => api.acceptOffer(offer.offerId));
-        queryClient.setQueryData(['driver-ride'], { ride });
+        applyRide(ride);
       } else {
         await authed((api) => api.declineOffer(offer.offerId));
       }
@@ -235,13 +222,14 @@ export function DriverConsole({ profile }: { profile: DriverProfile }) {
         </View>
       ) : null}
       <ErrorText message={error} />
-      {ride ? <RideCard ride={ride} /> : null}
-      {!ride && online
+      {finished ? <TripSummary ride={finished} onDone={() => setFinished(null)} /> : null}
+      {!finished && ride ? <TripPanel ride={ride} onUpdate={applyRide} /> : null}
+      {!ride && !finished && online
         ? (offers.data?.items ?? []).map((o) => (
             <OfferCard key={o.offerId} offer={o} onAnswer={(accept) => answer(o, accept)} />
           ))
         : null}
-      {!ride && online && (offers.data?.items.length ?? 0) === 0 ? (
+      {!ride && !finished && online && (offers.data?.items.length ?? 0) === 0 ? (
         <Hint>Waiting for ride requests near you…</Hint>
       ) : null}
     </View>

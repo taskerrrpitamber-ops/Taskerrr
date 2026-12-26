@@ -60,8 +60,11 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   driver, active ride; one open alert per person; texts contacts via SmsProvider with a share link; live to
   admins on `admin:ops`; admin acknowledge/resolve, audited), share-trip links (HMAC token, public read-only
   `/share/:token`, dies when the ride ends) and a customer-web page `/track/[token]`.
-  Next: slice C (trip screens in both apps, SOS and share buttons, emergency contacts screen).
-- Not committed yet: Phase 5 slice B (waiting for owner approval).
+- Phase 5 slice B committed (3f17334). Slice C done (2026-12-27): driver TripPanel (navigate via Google Maps link,
+  start pickup, arrived, OTP, end trip, cancel/no-show, summary until Done), customer ride screen (ride code,
+  in-trip, completed summary, SOS, share), emergency contacts screen in both apps. Both apps bundle; not yet
+  tried on phones. Phase 5 "done when" (full ride on two phones) needs the owner. Customer live map waits on Q70.
+- Not committed yet: Phase 5 slice C (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

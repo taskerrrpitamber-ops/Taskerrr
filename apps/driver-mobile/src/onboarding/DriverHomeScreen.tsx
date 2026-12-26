@@ -186,6 +186,11 @@ export function DriverHomeScreen() {
         <View style={{ marginTop: 'auto', gap: 4 }}>
           <Button title="Edit profile" kind="plain" onPress={() => router.push('/profile')} />
           <Button
+            title="Emergency contacts"
+            kind="plain"
+            onPress={() => router.push('/emergency-contacts')}
+          />
+          <Button
             title="Log out"
             kind="plain"
             onPress={() => void logout().then(() => router.replace('/login'))}

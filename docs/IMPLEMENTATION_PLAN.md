@@ -418,7 +418,7 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 - [x] Arriving and arrived (200 m check), ride OTP (generated at accept, hashed, 5 attempts), start, complete with actual distance and duration, final fare
 - [x] Cancellation rules from §5.1, including driver cancel → re-search (max 2) and customer no-show
-- [ ] Live driver location streamed to the customer; share-trip link; SOS (alerts admin and emergency contact)
+- [x] Live driver location streamed to the customer; share-trip link; SOS (alerts admin and emergency contact)
 - [ ] Driver app: open Google Maps navigation, arrive, OTP entry, end trip. Customer app: live map, OTP display, trip summary
 
 **Done when:** a full ride runs end to end on two physical phones, including one with the network switched off for a minute mid-trip.
