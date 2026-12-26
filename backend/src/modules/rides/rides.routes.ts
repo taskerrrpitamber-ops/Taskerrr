@@ -1,11 +1,18 @@
 import { Router, type Request } from 'express';
-import { bookRideSchema, cancelRideSchema, idempotencyKeySchema } from '@taskerrr/validation';
+import {
+  bookRideSchema,
+  cancelRideSchema,
+  driverCancelSchema,
+  idempotencyKeySchema,
+  verifyRideOtpSchema,
+} from '@taskerrr/validation';
 import { AppError } from '../../shared/errors.ts';
 import { idParam } from '../../shared/params.ts';
 import { authenticate, authorize, requireAuth } from '../auth/middleware.ts';
 import type { TokenService } from '../auth/tokens.ts';
 import type { DispatchService } from '../dispatch/dispatch.service.ts';
 import type { RidesService } from './rides.service.ts';
+import type { TripService } from './trip.service.ts';
 
 function idempotencyKeyOf(req: Request): string {
   const parsed = idempotencyKeySchema.safeParse(req.headers['idempotency-key']);
@@ -14,7 +21,7 @@ function idempotencyKeyOf(req: Request): string {
   return parsed.data;
 }
 
-export function rideRoutes(rides: RidesService, tokens: TokenService): Router {
+export function rideRoutes(rides: RidesService, trip: TripService, tokens: TokenService): Router {
   const router = Router();
   router.use(authenticate(tokens));
 
@@ -41,6 +48,33 @@ export function rideRoutes(rides: RidesService, tokens: TokenService): Router {
   router.post('/:id/cancel', authorize('ride:cancel_own'), async (req, res) => {
     const { reason } = cancelRideSchema.parse(req.body);
     res.json(await rides.cancelByCustomer(requireAuth(req).userId, idParam(req.params.id), reason));
+  });
+
+  // ---- Phase 5: the trip (APP_PERMISSIONS.md §5) ----
+  router.get('/:id/otp', authorize('ride:read_otp'), async (req, res) => {
+    res.json(await trip.customerOtp(requireAuth(req).userId, idParam(req.params.id)));
+  });
+  router.post('/:id/start-pickup', authorize('trip:drive'), async (req, res) => {
+    res.json(await trip.startPickup(requireAuth(req).userId, idParam(req.params.id)));
+  });
+  router.post('/:id/arrived', authorize('trip:drive'), async (req, res) => {
+    res.json(await trip.arrived(requireAuth(req).userId, idParam(req.params.id)));
+  });
+  router.post('/:id/verify-otp', authorize('trip:drive'), async (req, res) => {
+    const { otp } = verifyRideOtpSchema.parse(req.body);
+    res.json(await trip.verifyOtp(requireAuth(req).userId, idParam(req.params.id), otp));
+  });
+  router.post('/:id/complete', authorize('trip:drive'), async (req, res) => {
+    res.json(await trip.complete(requireAuth(req).userId, idParam(req.params.id)));
+  });
+  router.post('/:id/driver-cancel', authorize('trip:drive'), async (req, res) => {
+    res.json(
+      await trip.driverCancel(
+        requireAuth(req).userId,
+        idParam(req.params.id),
+        driverCancelSchema.parse(req.body),
+      ),
+    );
   });
 
   return router;

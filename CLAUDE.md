@@ -51,7 +51,13 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   offer cards with countdown, accept/decline, current-ride card. Realtime client in `packages/mobile-shared`.
   Verified by bundling and a live API+worker smoke run using the real api-client and socket.io-client; not yet
   on a phone. Background location needs a development build (Q73).
-- Phase 4 app screens committed (f98da27). Next session: test both apps on real phones, then Phase 5 (trip).
+- Phase 4 app screens committed (f98da27). Phones not yet tested.
+- Phase 5 slice A done (2026-12-26): start pickup, arrived (≤ 200 m from live location), ride OTP (derived,
+  4 digits, 5 attempts), start, complete (GPS path distance; re-price only past +20%, Q11), driver cancel →
+  re-search in a new dispatch cycle (max 2) or cancel, customer no-show after 5 min. Dispatch job ids now carry
+  the cycle: `round-{ride}-{cycle}-{round}`, `timeout-{ride}-{cycle}-{round}`. Live full-trip smoke run passed.
+  Next: slice B (SOS, emergency contacts, share-trip link), then slice C (trip screens in both apps).
+- Not committed yet: Phase 5 slice A (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

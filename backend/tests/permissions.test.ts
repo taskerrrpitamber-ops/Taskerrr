@@ -23,6 +23,8 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
       'driver_profile:manage_own',
       'offer:respond',
       'presence:manage_own',
+      'trip:drive',
+      'ride:read_otp',
       'ride:book',
       'ride:cancel_own',
     ];

@@ -69,6 +69,18 @@ export const LIMITS = {
     /** Lifetime of the per-driver online marker; refreshed by every heartbeat (loop rules B6: every key has a TTL). */
     onlineMarkerTtlSec: 12 * 3600,
   },
+  /** Phase 5 trip rules (plan §5.1, §5.5, Q11, Q16 defaults). */
+  trip: {
+    arriveRadiusM: 200,
+    rideOtpDigits: 4,
+    rideOtpMaxAttempts: 5,
+    noShowWaitSec: 300,
+    /** Re-price from actual distance/time only when either runs more than 20% over the estimate. */
+    recalcThresholdBps: 2000,
+    maxReassignments: 2,
+    pathMaxPoints: 5000,
+    pathTtlSec: 86_400,
+  },
   /** Loop rules B3: stuck-ride watchdog. */
   watchdog: {
     searchingMaxSec: 180,

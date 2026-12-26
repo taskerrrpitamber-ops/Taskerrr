@@ -41,6 +41,16 @@ type RideRowSql = {
   accepted_at: Date | null;
   cancelled_at: Date | null;
   cancellation_reason: string | null;
+  arrived_at: Date | null;
+  started_at: Date | null;
+  completed_at: Date | null;
+  final_fare_paise: string | null;
+  final_fare_breakdown: FareBreakdown | null;
+  actual_distance_m: number | null;
+  actual_duration_s: number | null;
+  reassignment_count: number;
+  otp_version: number;
+  fare_rule_id: string;
 };
 
 export interface RideRecord {
@@ -49,6 +59,9 @@ export interface RideRecord {
   driverId: string | null;
   driverUserId: string | null;
   couponId: string | null;
+  reassignmentCount: number;
+  otpVersion: number;
+  fareRuleId: string;
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -62,7 +75,9 @@ const SELECT_RIDE = sql`
          r.coupon_id, r.payment_method, r.search_round,
          du.full_name AS driver_full_name, avt.name AS vehicle_type_name, v.brand AS vehicle_brand, v.model AS vehicle_model,
          v.color AS vehicle_color, v.registration_number AS vehicle_registration,
-         r.requested_at, r.accepted_at, r.cancelled_at, r.cancellation_reason
+         r.requested_at, r.accepted_at, r.cancelled_at, r.cancellation_reason,
+         r.arrived_at, r.started_at, r.completed_at, r.final_fare_paise, r.final_fare_breakdown,
+         r.actual_distance_m, r.actual_duration_s, r.reassignment_count, r.otp_version, r.fare_rule_id
   FROM rides r
   JOIN vehicle_types vt ON vt.id = r.vehicle_type_id
   LEFT JOIN drivers d ON d.id = r.driver_id
@@ -71,13 +86,16 @@ const SELECT_RIDE = sql`
   LEFT JOIN vehicle_types avt ON avt.id = v.vehicle_type_id`;
 
 function toRecord(r: RideRowSql): RideRecord {
-  const fare = Number(r.estimated_fare_paise);
-  const discount = Number(r.discount_paise);
+  const fare = Number(r.final_fare_paise ?? r.estimated_fare_paise);
+  const discount = Math.min(Number(r.discount_paise), fare);
   return {
     customerId: r.customer_id,
     driverId: r.driver_id,
     driverUserId: r.driver_user_id,
     couponId: r.coupon_id,
+    reassignmentCount: r.reassignment_count,
+    otpVersion: r.otp_version,
+    fareRuleId: r.fare_rule_id,
     ride: {
       id: r.id,
       status: r.ride_status,
@@ -89,8 +107,11 @@ function toRecord(r: RideRowSql): RideRecord {
       estimatedDistanceMeters: r.estimated_distance_m,
       estimatedDurationSeconds: r.estimated_duration_s,
       fare: r.fare_breakdown,
+      finalFare: r.final_fare_breakdown,
       discountPaise: discount,
       totalPaise: fare - discount,
+      actualDistanceMeters: r.actual_distance_m,
+      actualDurationSeconds: r.actual_duration_s,
       paymentMethod: r.payment_method,
       searchRound: r.search_round,
       driver:
@@ -109,6 +130,9 @@ function toRecord(r: RideRowSql): RideRecord {
           : null,
       requestedAt: new Date(r.requested_at).toISOString(),
       acceptedAt: iso(r.accepted_at),
+      arrivedAt: iso(r.arrived_at),
+      startedAt: iso(r.started_at),
+      completedAt: iso(r.completed_at),
       cancelledAt: iso(r.cancelled_at),
       cancellationReason: r.cancellation_reason,
     },

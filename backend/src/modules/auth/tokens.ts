@@ -15,6 +15,7 @@ export interface AccessClaims {
 export function createTokenService(jwtSecret: string) {
   const key = new TextEncoder().encode(jwtSecret);
   const otpKey = createHash('sha256').update(`otp:${jwtSecret}`).digest();
+  const rideOtpKey = createHash('sha256').update(`ride-otp:${jwtSecret}`).digest();
 
   return {
     async signAccessToken(claims: AccessClaims): Promise<string> {
@@ -48,6 +49,23 @@ export function createTokenService(jwtSecret: string) {
     /** OTPs are stored only as a keyed hash (AI rule R-45). */
     hashOtp(phone: string, code: string): string {
       return createHmac('sha256', otpKey).update(`${phone}:${code}`).digest('hex');
+    },
+
+    /**
+     * The ride OTP (plan Phase 5): derived, never stored in plain text (AI rule R-45). The customer can always
+     * fetch it again; bumping `version` (admin regenerate) changes it.
+     */
+    rideOtp(rideId: string, version: number): string {
+      const digest = createHmac('sha256', rideOtpKey).update(`${rideId}:${version}`).digest();
+      return (digest.readUInt32BE(0) % 10 ** LIMITS.trip.rideOtpDigits)
+        .toString()
+        .padStart(LIMITS.trip.rideOtpDigits, '0');
+    },
+
+    rideOtpMatches(rideId: string, version: number, code: string): boolean {
+      const expected = Buffer.from(this.rideOtp(rideId, version));
+      const actual = Buffer.from(code);
+      return expected.length === actual.length && timingSafeEqual(expected, actual);
     },
 
     otpMatches(expectedHash: string, phone: string, code: string): boolean {

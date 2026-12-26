@@ -16,6 +16,7 @@ import {
 import { findDriverForDispatch } from '../src/modules/drivers/drivers.repository.ts';
 import { geoKey, lastSeenKey } from '../src/modules/presence/keys.ts';
 import { createPresenceService } from '../src/modules/presence/presence.service.ts';
+import { findServiceAreaAt } from '../src/modules/pricing/pricing.repository.ts';
 import { createRideEvents } from '../src/realtime/ride-events.ts';
 import { attachSocketServer } from '../src/realtime/socket.ts';
 import { createBullScheduler, dispatchProcessor } from '../src/workers/dispatch-queue.ts';
@@ -34,7 +35,9 @@ const t = makeTestApp();
 const api = () => request(t.app);
 let zoneId: string;
 beforeAll(async () => {
-  zoneId = await createZone(t);
+  await createZone(t);
+  // Other test files may have created an identical zone earlier in the run: use the one the server picks.
+  zoneId = ((await findServiceAreaAt(dbOf(t.pool), PICKUP.lng, PICKUP.lat)) as { id: string }).id;
 });
 afterAll(() => t.close());
 
@@ -42,9 +45,12 @@ afterAll(() => t.close());
 function fakeScheduler() {
   const calls: string[] = [];
   const scheduler: DispatchScheduler = {
-    startRound: async (rideId, round) => void calls.push(`start:${rideId}:${round}`),
-    scheduleRoundTimeout: async (rideId, round) => void calls.push(`timeout:${rideId}:${round}`),
-    fireRoundTimeoutNow: async (rideId, round) => void calls.push(`fire:${rideId}:${round}`),
+    startRound: async (rideId, round, cycle) =>
+      void calls.push(`start:${rideId}:${round}:${cycle}`),
+    scheduleRoundTimeout: async (rideId, round, cycle) =>
+      void calls.push(`timeout:${rideId}:${round}:${cycle}`),
+    fireRoundTimeoutNow: async (rideId, round, cycle) =>
+      void calls.push(`fire:${rideId}:${round}:${cycle}`),
   };
   return { calls, scheduler };
 }
@@ -156,7 +162,7 @@ describe('dispatch rounds (plan §5.2, loop rules B3)', () => {
 
     expect(await dispatcher.dispatchRound(ride.id, 1)).toEqual({ offered: 2, skipped: false });
     expect(await offerDriverIds(ride.id)).toEqual([near.driverId, mid.driverId]);
-    expect(calls).toEqual([`timeout:${ride.id}:1`]);
+    expect(calls).toEqual([`timeout:${ride.id}:1:0`]);
     void far;
     void auto;
   });
@@ -177,7 +183,7 @@ describe('dispatch rounds (plan §5.2, loop rules B3)', () => {
 
     expect(await dispatcher.roundTimeout(ride.id, 1)).toBe('next-round');
     expect(await offerDriverIds(ride.id, 'EXPIRED')).toEqual([near.driverId]);
-    expect(calls).toContain(`start:${ride.id}:2`);
+    expect(calls).toContain(`start:${ride.id}:2:0`);
     expect(await dispatcher.roundTimeout(ride.id, 1)).toBe('stale');
 
     await dispatcher.dispatchRound(ride.id, 2); // 5 km: the far driver now, the near one is never asked again
@@ -204,7 +210,7 @@ describe('dispatch rounds (plan §5.2, loop rules B3)', () => {
       .set(bearer(d.token))
       .expect(204);
     await dispatcher.onOfferDeclined(ride.id);
-    expect(calls).toContain(`fire:${ride.id}:1`);
+    expect(calls).toContain(`fire:${ride.id}:1:0`);
   });
 
   it('the watchdog ends searches older than 3 minutes', async () => {
@@ -328,8 +334,8 @@ describe('realtime and the real queue', () => {
       await t.redis.del(geoKey(zoneId, 'BIKE'));
       const c = await makeCustomer(t);
       const { ride } = await bookRide(t, c.token);
-      await scheduler.startRound(ride.id, 1);
-      await scheduler.startRound(ride.id, 1); // duplicate start: same job id, ignored
+      await scheduler.startRound(ride.id, 1, 0);
+      await scheduler.startRound(ride.id, 1, 0); // duplicate start: same job id, ignored
       const status = await eventually(async () => {
         const { rows } = await t.pool.query('SELECT ride_status FROM rides WHERE id = $1', [
           ride.id,

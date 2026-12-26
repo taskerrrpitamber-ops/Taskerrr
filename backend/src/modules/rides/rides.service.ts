@@ -23,7 +23,7 @@ export interface RideChange {
 
 export interface RideEvents {
   /** After commit: a ride entered SEARCHING (round 1). The dispatcher (Phase 4 slice B) listens here. */
-  rideSearching?: (rideId: string) => void;
+  rideSearching?: (rideId: string, cycle?: number) => void;
   /** After commit: a ride's status changed. Socket emits and Redis mirrors go here. */
   rideChanged?: (change: RideChange) => void;
 }

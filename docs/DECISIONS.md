@@ -70,3 +70,8 @@
 | D-060 | 2026-12-25 | Each dispatch round skips drivers already offered the ride before picking the nearest N | Accepted | Bug found in Phase 4 (round 2 could be filled by round 1's drivers) |
 | D-061 | 2026-12-25 | Until maps (Q70): pickup is the phone's current location, drop is a saved place, and places are saved from where the phone is | Proposed | Phase 4 apps |
 | D-062 | 2026-12-25 | Driver location is shared while the app is open; background sharing waits for a development build (Q73) | Proposed | Phase 4 apps |
+| D-063 | 2026-12-26 | The ride OTP is derived (HMAC of ride id + version) so the customer can always re-read it; only its hash is stored; admin regenerate bumps the version | Proposed | Phase 5 |
+| D-064 | 2026-12-26 | Dispatch jobs carry a cycle (= reassignment_count), so a re-search after a driver cancel gets fresh job ids and old timers are ignored | Accepted | Required by Q16 re-search; loop rules B3 wording updated with owner approval (2026-12-26) |
+| D-065 | 2026-12-26 | Overlapping zones of equal size resolve oldest-first | Accepted | Found via an order-dependent test in Phase 5 |
+| D-066 | 2026-12-26 | A fare rule that priced a ride is never edited; admins create a new rule (the final fare re-uses the old rule's rates) | Proposed | Phase 5; Phase 8 admin must enforce |
+| D-067 | 2026-12-26 | Without enough GPS points, the final fare uses the estimated distance (never charge for distance we can't see) | Proposed | Phase 5 |

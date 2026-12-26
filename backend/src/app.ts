@@ -30,6 +30,7 @@ import { createQuotesService } from './modules/pricing/quotes.service.ts';
 import { createDispatchService, type DispatchEvents } from './modules/dispatch/dispatch.service.ts';
 import { driverOfferRoutes, rideRoutes } from './modules/rides/rides.routes.ts';
 import { createRidesService } from './modules/rides/rides.service.ts';
+import { createTripService } from './modules/rides/trip.service.ts';
 import { presenceRoutes } from './modules/presence/presence.routes.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import type { RealtimePublisher } from './realtime/publisher.ts';
@@ -133,7 +134,14 @@ export function createApp({
   api.use('/admin/verification', adminVerificationRoutes(drivers, tokens));
   const quotes = createQuotesService({ pool, redis, maps });
   api.use('/quotes', quoteRoutes(quotes, tokens));
-  api.use('/rides', rideRoutes(createRidesService({ pool, redis, quotes, events }), tokens));
+  api.use(
+    '/rides',
+    rideRoutes(
+      createRidesService({ pool, redis, quotes, events }),
+      createTripService({ pool, redis, tokens, events }),
+      tokens,
+    ),
+  );
   // Development stand-in for signed S3 links; only exists with the local provider (env refuses it in production).
   if (storage instanceof LocalStorageProvider) api.use('/dev-storage', devStorageRoutes(storage));
 

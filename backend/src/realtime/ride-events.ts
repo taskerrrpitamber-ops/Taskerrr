@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis';
 import type { Pool } from 'pg';
-import { isTerminalRideStatus } from '@taskerrr/shared-types';
+import { DRIVER_ACTIVE_RIDE_STATUSES, isTerminalRideStatus } from '@taskerrr/shared-types';
 import { LIMITS } from '../config/limits.ts';
 import { dbOf } from '../db/client.ts';
 import type { DispatchEvents } from '../modules/dispatch/dispatch.service.ts';
@@ -37,7 +37,8 @@ export function createRideEvents(deps: {
   };
 
   return {
-    rideSearching: (rideId) => safely('start dispatch', () => scheduler.startRound(rideId, 1)),
+    rideSearching: (rideId, cycle = 0) =>
+      safely('start dispatch', () => scheduler.startRound(rideId, 1, cycle)),
 
     rideChanged: ({ ride, customerId, driverId, previousDriverId }) =>
       safely('ride changed', async () => {
@@ -47,18 +48,21 @@ export function createRideEvents(deps: {
         )) {
           await publisher.publish(`driver:${d}`, 'ride:status', ride);
         }
-        if (ride.status === 'ACCEPTED' && driverId) {
-          await redis
+        if (driverId && DRIVER_ACTIVE_RIDE_STATUSES.some((s) => s === ride.status)) {
+          // Keep the ride's status here so location updates know when to record the trip path.
+          const tx = redis
             .multi()
-            .set(statusKey(driverId), 'BUSY', 'EX', LIMITS.presence.staleSec)
             .set(
               activeRideKey(driverId),
-              JSON.stringify({ rideId: ride.id, customerId }),
+              JSON.stringify({ rideId: ride.id, customerId, status: ride.status }),
               'EX',
               LIMITS.presence.onlineMarkerTtlSec,
-            )
-            .del(offerKey(driverId))
-            .exec();
+            );
+          if (ride.status === 'ACCEPTED')
+            tx.set(statusKey(driverId), 'BUSY', 'EX', LIMITS.presence.staleSec).del(
+              offerKey(driverId),
+            );
+          await tx.exec();
         }
         if (isTerminalRideStatus(ride.status) || previousDriverId) {
           for (const d of [driverId, previousDriverId]) {

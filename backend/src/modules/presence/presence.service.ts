@@ -18,6 +18,7 @@ import {
   lastSeenKey,
   locationKey,
   presenceKey,
+  ridePathKey,
   statusKey,
   type PresenceMarker,
 } from './keys.ts';
@@ -166,8 +167,21 @@ export function createPresenceService(deps: {
 
       // On a ride: stream to the customer, at most every 2 s (plan §5.4).
       const active = await redis.get(activeRideKey(m.driverId));
-      if (active && (await redis.set(`throttle:loc:${m.driverId}`, '1', 'PX', 2000, 'NX'))) {
-        const { rideId, customerId } = JSON.parse(active) as { rideId: string; customerId: string };
+      const onRide = active
+        ? (JSON.parse(active) as { rideId: string; customerId: string; status?: string })
+        : null;
+      // During the trip, keep every accepted point for the actual distance (plan §5.4), capped (loop rules B7).
+      if (onRide?.status === 'IN_PROGRESS') {
+        const key = ridePathKey(onRide.rideId);
+        await redis
+          .multi()
+          .rpush(key, `${update.lng},${update.lat},${update.ts}`)
+          .ltrim(key, -LIMITS.trip.pathMaxPoints, -1)
+          .expire(key, LIMITS.trip.pathTtlSec)
+          .exec();
+      }
+      if (onRide && (await redis.set(`throttle:loc:${m.driverId}`, '1', 'PX', 2000, 'NX'))) {
+        const { rideId, customerId } = onRide;
         // Only the ride's customer receives it (APP_PERMISSIONS.md §6).
         await publisher.publish(`user:${customerId}`, 'driver:location', {
           rideId,

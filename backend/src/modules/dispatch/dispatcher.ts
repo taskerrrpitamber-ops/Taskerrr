@@ -12,10 +12,19 @@ import * as offers from './offers.repository.ts';
 
 /** Timers for rounds. BullMQ in production (deterministic job ids dedupe); a fake in unit tests. */
 export interface DispatchScheduler {
-  startRound(rideId: string, round: number): Promise<void>;
-  scheduleRoundTimeout(rideId: string, round: number, delayMs: number): Promise<void>;
+  /**
+   * `cycle` = the ride's reassignment_count. A driver cancelling restarts the search at round 1 in a new cycle,
+   * so job ids stay unique and a leftover timer from an earlier cycle is ignored.
+   */
+  startRound(rideId: string, round: number, cycle: number): Promise<void>;
+  scheduleRoundTimeout(
+    rideId: string,
+    round: number,
+    cycle: number,
+    delayMs: number,
+  ): Promise<void>;
   /** Everyone in the round has answered: run the timeout now instead of waiting. */
-  fireRoundTimeoutNow(rideId: string, round: number): Promise<void>;
+  fireRoundTimeoutNow(rideId: string, round: number, cycle: number): Promise<void>;
 }
 
 export interface DispatcherConfig {
@@ -56,12 +65,17 @@ export function createDispatcher(deps: {
   const config = { ...defaultConfig, ...deps.config };
   const db = dbOf(pool);
 
-  async function searchingRide(rideId: string, round: number): Promise<SearchingRide | undefined> {
+  async function searchingRide(
+    rideId: string,
+    round: number,
+    cycle: number,
+  ): Promise<SearchingRide | undefined> {
     const { rows } = await db.execute<SearchingRide>(sql`
       SELECT r.id, r.customer_id, r.vehicle_type_id, vt.code AS vehicle_type_code, r.service_area_id,
              ST_X(r.pickup_location::geometry) AS pickup_lng, ST_Y(r.pickup_location::geometry) AS pickup_lat
       FROM rides r JOIN vehicle_types vt ON vt.id = r.vehicle_type_id
-      WHERE r.id = ${rideId} AND r.ride_status = 'SEARCHING' AND r.search_round = ${round}`);
+      WHERE r.id = ${rideId} AND r.ride_status = 'SEARCHING' AND r.search_round = ${round}
+        AND r.reassignment_count = ${cycle}`);
     return rows[0];
   }
 
@@ -116,8 +130,9 @@ export function createDispatcher(deps: {
     async dispatchRound(
       rideId: string,
       round: number,
+      cycle = 0,
     ): Promise<{ offered: number; skipped: boolean }> {
-      const ride = await searchingRide(rideId, round);
+      const ride = await searchingRide(rideId, round, cycle);
       const radiusKm = config.radiiKm[round - 1];
       if (!ride || radiusKm === undefined) return { offered: 0, skipped: true };
       const found = await candidates(ride, radiusKm);
@@ -126,6 +141,7 @@ export function createDispatcher(deps: {
       await scheduler.scheduleRoundTimeout(
         rideId,
         round,
+        cycle,
         config.offerTtlSec * 1000 + config.roundTimerSlackMs,
       );
       return { offered: created.length, skipped: false };
@@ -135,12 +151,14 @@ export function createDispatcher(deps: {
     async roundTimeout(
       rideId: string,
       round: number,
+      cycle = 0,
     ): Promise<'next-round' | 'no-driver' | 'stale'> {
       const isLast = round >= config.radiiKm.length;
       const outcome = await withTransaction(pool, async (client) => {
         const tx = dbOf(client);
         const { rows } = await tx.execute<{ id: string }>(sql`
-          SELECT id FROM rides WHERE id = ${rideId} AND ride_status = 'SEARCHING' AND search_round = ${round} FOR UPDATE`);
+          SELECT id FROM rides WHERE id = ${rideId} AND ride_status = 'SEARCHING' AND search_round = ${round}
+            AND reassignment_count = ${cycle} FOR UPDATE`);
         if (!rows[0]) return { kind: 'stale' as const, expired: [] as string[] };
         const expired = await offers.expirePendingOffers(tx, rideId); // rides → ride_requests
         if (!isLast) {
@@ -159,7 +177,7 @@ export function createDispatcher(deps: {
         return { kind: 'no-driver' as const, expired };
       });
       if (outcome.expired.length > 0) events.offersWithdrawn?.(rideId, outcome.expired);
-      if (outcome.kind === 'next-round') await scheduler.startRound(rideId, round + 1);
+      if (outcome.kind === 'next-round') await scheduler.startRound(rideId, round + 1, cycle);
       if (outcome.kind === 'no-driver') {
         const record = await findRide(db, rideId);
         if (record)
@@ -178,7 +196,11 @@ export function createDispatcher(deps: {
       const record = await findRide(db, rideId);
       if (record?.ride.status !== 'SEARCHING') return;
       if ((await offers.countPendingOffers(db, rideId)) === 0) {
-        await scheduler.fireRoundTimeoutNow(rideId, record.ride.searchRound);
+        await scheduler.fireRoundTimeoutNow(
+          rideId,
+          record.ride.searchRound,
+          record.reassignmentCount,
+        );
       }
     },
 

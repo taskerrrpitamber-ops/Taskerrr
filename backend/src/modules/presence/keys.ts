@@ -15,3 +15,5 @@ export interface PresenceMarker {
   areaId: string;
   vehicleTypeCode: string;
 }
+/** GPS points of a trip in progress ("lng,lat,ts"), summed into the actual distance at completion. */
+export const ridePathKey = (rideId: string) => `ride:${rideId}:path`;

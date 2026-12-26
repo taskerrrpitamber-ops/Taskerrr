@@ -13,6 +13,8 @@ import { createTokenService } from '../src/modules/auth/tokens.ts';
 import { FakeMapsProvider } from '../src/modules/maps/maps.ts';
 import { LocalStorageProvider } from '../src/modules/storage/storage.ts';
 import { createRealtimePublisher } from '../src/realtime/publisher.ts';
+import { createRideEvents } from '../src/realtime/ride-events.ts';
+import type { DispatchScheduler } from '../src/modules/dispatch/dispatcher.ts';
 import { createLogger } from '../src/shared/logger.ts';
 
 // vitest.config.ts points these at the taskerrr_test database and Redis db 1.
@@ -25,7 +27,22 @@ export const testLogger = createLogger('silent');
 export const fakePhone = () => `+919${randomInt(100_000_000, 999_999_999)}`;
 export const fakeDeviceId = () => `test-${randomUUID()}`;
 
-export function makeTestApp() {
+/** Bounded wait for after-commit effects (never an unbounded loop, loop rules A4). */
+export async function waitUntil<T>(
+  check: () => Promise<T | undefined | false | null>,
+  timeoutMs = 5000,
+): Promise<T> {
+  const until = Date.now() + timeoutMs;
+  for (let i = 0; i < 200 && Date.now() < until; i++) {
+    const value = await check();
+    if (value) return value;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error('condition not met in time');
+}
+
+/** `events: true` wires the real after-commit handlers with a scheduler that only records what it was asked. */
+export function makeTestApp(options: { events?: boolean } = {}) {
   const pool = makePool();
   const redis = makeRedis();
   const sms = new MemorySmsProvider();
@@ -34,6 +51,18 @@ export function makeTestApp() {
   const storage = new LocalStorageProvider(storageDir, testEnv.JWT_SECRET, 'http://api.test');
   const maps = new FakeMapsProvider();
   const publisher = createRealtimePublisher(redis);
+  const scheduled: string[] = [];
+  const scheduler: DispatchScheduler = {
+    startRound: async (rideId, round, cycle) =>
+      void scheduled.push(`start:${rideId}:${round}:${cycle}`),
+    scheduleRoundTimeout: async (rideId, round, cycle) =>
+      void scheduled.push(`timeout:${rideId}:${round}:${cycle}`),
+    fireRoundTimeoutNow: async (rideId, round, cycle) =>
+      void scheduled.push(`fire:${rideId}:${round}:${cycle}`),
+  };
+  const events = options.events
+    ? createRideEvents({ pool, redis, publisher, scheduler, getDispatcher: () => null })
+    : {};
   const app = createApp({
     pool,
     redis,
@@ -44,6 +73,7 @@ export function makeTestApp() {
     storage,
     maps,
     publisher,
+    events,
   });
   return {
     app,
@@ -54,6 +84,7 @@ export function makeTestApp() {
     storage,
     maps,
     publisher,
+    scheduled,
     close: async () => {
       await pool.end();
       redis.disconnect();

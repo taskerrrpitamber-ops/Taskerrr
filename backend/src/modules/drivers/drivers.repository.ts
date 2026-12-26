@@ -431,3 +431,16 @@ export async function findDriverForDispatchLocked(db: Db, driverId: string, lock
   if (!row) throw new Error(`driver ${driverId} not found`);
   return row as { availabilityStatus: DriverAvailability; activeVehicleId: string | null };
 }
+
+/** A finished ride frees the driver and counts towards their total (rides → drivers, lock order B1). */
+export async function finishRideForDriver(db: Db, driverId: string): Promise<void> {
+  await db
+    .update(drivers)
+    .set({
+      availabilityStatus:
+        sql`CASE WHEN ${drivers.availabilityStatus} = 'BUSY' THEN 'AVAILABLE' ELSE ${drivers.availabilityStatus} END` as unknown as string,
+      totalRides: sql`${drivers.totalRides} + 1` as unknown as number,
+      updatedAt: sql`NOW()` as unknown as Date,
+    })
+    .where(eq(drivers.id, driverId));
+}

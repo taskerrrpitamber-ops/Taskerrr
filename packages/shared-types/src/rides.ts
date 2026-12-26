@@ -43,13 +43,21 @@ export interface Ride {
   estimatedDistanceMeters: number;
   estimatedDurationSeconds: number;
   fare: FareBreakdown;
+  /** Set at completion. Same as `fare` unless the trip ran well over the estimate (Q11). */
+  finalFare: FareBreakdown | null;
   discountPaise: number;
+  /** What the customer pays: (final fare, or the quote while the ride is open) minus the discount. */
   totalPaise: number;
+  actualDistanceMeters: number | null;
+  actualDurationSeconds: number | null;
   paymentMethod: PaymentMethod;
   searchRound: number;
   driver: AssignedDriver | null;
   requestedAt: string;
   acceptedAt: string | null;
+  arrivedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
 }
@@ -68,4 +76,9 @@ export interface RideOffer {
   tripDistanceMeters: number;
   offeredFarePaise: number;
   paymentMethod: PaymentMethod;
+}
+
+/** The 4-digit code the customer tells the driver at pickup (only the customer can read it). */
+export interface RideOtp {
+  otp: string;
 }

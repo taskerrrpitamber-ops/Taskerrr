@@ -194,3 +194,15 @@ export const locationUpdateSchema = z.object({
   heading: z.number().min(0).max(360).optional(),
   speed: z.number().min(0).max(100).optional(),
 });
+
+// ---- Phase 5: trip ----
+
+export const verifyRideOtpSchema = z.object({
+  otp: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code'),
+});
+
+export const driverCancelSchema = z.object({
+  reason: z.string().trim().min(3).max(300),
+  /** Only after waiting 5 minutes at the pickup (APP_PERMISSIONS.md §5). */
+  customerNoShow: z.boolean().default(false),
+});

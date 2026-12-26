@@ -15,6 +15,7 @@ import type {
   Quote,
   Ride,
   RideOffer,
+  RideOtp,
   ReadyResponse,
   ReviewDecision,
   SavedLocation,
@@ -188,6 +189,24 @@ export function createApiClient(options: ApiClientOptions) {
       request<Ride>(`/rides/${encodeURIComponent(rideId)}/cancel`, {
         method: 'POST',
         body: { reason },
+      }),
+    // ---- trip (Phase 5). Driver steps are conditional on the ride's state, so a repeat is refused, not doubled. ----
+    rideOtp: (rideId: string) => request<RideOtp>(`/rides/${encodeURIComponent(rideId)}/otp`),
+    startPickup: (rideId: string) =>
+      request<Ride>(`/rides/${encodeURIComponent(rideId)}/start-pickup`, { method: 'POST' }),
+    markArrived: (rideId: string) =>
+      request<Ride>(`/rides/${encodeURIComponent(rideId)}/arrived`, { method: 'POST' }),
+    verifyRideOtp: (rideId: string, otp: string) =>
+      request<Ride>(`/rides/${encodeURIComponent(rideId)}/verify-otp`, {
+        method: 'POST',
+        body: { otp },
+      }),
+    completeRide: (rideId: string) =>
+      request<Ride>(`/rides/${encodeURIComponent(rideId)}/complete`, { method: 'POST' }),
+    driverCancelRide: (rideId: string, reason: string, customerNoShow = false) =>
+      request<Ride>(`/rides/${encodeURIComponent(rideId)}/driver-cancel`, {
+        method: 'POST',
+        body: { reason, customerNoShow },
       }),
     driverOffers: () => request<{ items: RideOffer[] }>('/drivers/me/offers'),
     acceptOffer: (offerId: string) =>

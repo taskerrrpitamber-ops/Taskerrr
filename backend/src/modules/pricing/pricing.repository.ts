@@ -11,7 +11,8 @@ export async function findServiceAreaAt(
   const { rows } = await db.execute<{ id: string; name: string }>(sql`
     SELECT id, name FROM service_areas
     WHERE is_active AND ST_Covers(boundary, ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography)
-    ORDER BY ST_Area(boundary) ASC
+    -- Tie-break so overlapping zones of equal size always resolve the same way (oldest first).
+    ORDER BY ST_Area(boundary) ASC, created_at ASC, id ASC
     LIMIT 1`);
   return rows[0];
 }
