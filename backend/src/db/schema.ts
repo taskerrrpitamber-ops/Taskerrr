@@ -208,6 +208,7 @@ export const fareRules = pgTable('fare_rules', {
   perMinutePaise: bigint('per_minute_paise', { mode: 'number' }).notNull(),
   minimumFarePaise: bigint('minimum_fare_paise', { mode: 'number' }).notNull(),
   surgeBps: integer('surge_bps').notNull().default(10000),
+  commissionBps: integer('commission_bps').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
   ...timestamps,
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

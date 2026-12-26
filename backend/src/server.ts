@@ -12,6 +12,7 @@ import { createDispatchService } from './modules/dispatch/dispatch.service.ts';
 import { createDispatcher, type Dispatcher } from './modules/dispatch/dispatcher.ts';
 import { findDriverForDispatch } from './modules/drivers/drivers.repository.ts';
 import { CachedMapsProvider, FakeMapsProvider } from './modules/maps/maps.ts';
+import { createGateway } from './modules/payments/gateway.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import { LocalStorageProvider } from './modules/storage/storage.ts';
 import { createRealtimePublisher } from './realtime/publisher.ts';
@@ -71,6 +72,7 @@ const app = createApp({
   maps: new CachedMapsProvider(new FakeMapsProvider(), redis),
   events,
   publisher,
+  gateway: createGateway(env, redis),
   webUrl: env.PUBLIC_WEB_URL,
   trustProxy: env.TRUST_PROXY,
 });

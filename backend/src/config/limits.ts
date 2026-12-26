@@ -83,6 +83,16 @@ export const LIMITS = {
   },
   /** Phase 5 slice B (Q23 default). */
   safety: { maxEmergencyContacts: 3, shareLinkMaxTtlSec: 12 * 3600 },
+  /** Loop rules B4: PENDING payments are checked at 5, 15 and 60 minutes, then NEEDS_REVIEW. */
+  payments: { reconcileAfterMin: [5, 15, 60], reconcileBatch: 100, orphanAfterMin: 5 },
+  /** Loop rules B4: outgoing provider calls. */
+  providerCalls: {
+    attempts: 3,
+    backoffMs: [300, 1000, 3000],
+    timeoutMs: 5000,
+    breakerFailures: 5,
+    breakerCooldownMs: 30_000,
+  },
   /** Loop rules B3: stuck-ride watchdog. */
   watchdog: {
     searchingMaxSec: 180,

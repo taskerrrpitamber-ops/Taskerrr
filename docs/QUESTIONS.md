@@ -299,3 +299,13 @@ Answer:
 Default: build it right after you create the Expo account; until then location is shared only while the app is open.
 Answer:
 
+## O. From Phase 6 (2026-12-27)
+
+**Q74 ★ Commission rate.** What percentage of each fare does Taskerrr keep (per vehicle type if different)? It is stored per zone and vehicle type and is 0% until you decide.
+Default: 0% for now (drivers keep everything) until you choose.
+Answer:
+
+**Q75 Razorpay test keys.** To try real UPI/card payments (Razorpay test mode is free), create a Razorpay account and put `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `backend/.env`, then set `PAYMENT_PROVIDER=razorpay`. Webhooks also need a public URL for the API (a tunnel like ngrok in development, or the staging server later).
+Default: keep the fake gateway until you have the keys.
+Answer:
+

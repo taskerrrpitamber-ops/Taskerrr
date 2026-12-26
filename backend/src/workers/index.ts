@@ -6,6 +6,8 @@ import { createPool } from '../config/postgres.ts';
 import { createQueueConnection, createRedis } from '../config/redis.ts';
 import { createDispatchService } from '../modules/dispatch/dispatch.service.ts';
 import { createDispatcher, type Dispatcher } from '../modules/dispatch/dispatcher.ts';
+import { createGateway } from '../modules/payments/gateway.ts';
+import { createPaymentsService } from '../modules/payments/payments.service.ts';
 import { createPresenceService } from '../modules/presence/presence.service.ts';
 import { createRealtimePublisher } from '../realtime/publisher.ts';
 import { createRideEvents } from '../realtime/ride-events.ts';
@@ -62,6 +64,12 @@ await maintenance.upsertJobScheduler(
   { name: 'presence-sweep' },
 );
 await maintenance.upsertJobScheduler('ride-watchdog', { every: 60_000 }, { name: 'ride-watchdog' });
+await maintenance.upsertJobScheduler(
+  'payment-reconcile',
+  { every: 60_000 },
+  { name: 'payment-reconcile' },
+);
+const payments = createPaymentsService({ pool, gateway: createGateway(env, redis), publisher });
 const presence = createPresenceService({ pool, redis, publisher });
 
 const maintenanceWorker = new Worker(
@@ -70,6 +78,7 @@ const maintenanceWorker = new Worker(
     if (job.name === 'document-expiry') return { expired: await expireDocuments(pool) };
     if (job.name === 'presence-sweep') return presence.sweep(log);
     if (job.name === 'ride-watchdog') return (dispatcher as Dispatcher).watchdog();
+    if (job.name === 'payment-reconcile') return payments.reconcile();
     throw new Error(`Unknown job ${job.name}`);
   },
   { connection, concurrency: 1 },

@@ -78,3 +78,7 @@
 | D-068 | 2026-12-26 | Up to 3 emergency contacts per person; SOS texts all of them once per alert, with a share-trip link | Proposed | Q23 default; the count is my pick |
 | D-069 | 2026-12-26 | Share-trip links are stateless signed tokens (12 h max) that also stop when the ride ends; no phone numbers are shown | Proposed | Phase 5 |
 | D-070 | 2026-12-26 | Until maps (Q70), the share page links to OpenStreetMap for the driver's position | Proposed | Phase 5 |
+| D-071 | 2026-12-27 | Payments go through a PaymentGateway interface: FakeGateway for dev/test (refused in production), Razorpay over its REST API (no SDK dependency) | Proposed | Phase 6 |
+| D-072 | 2026-12-27 | A webhook or checkout result changes a payment only while it is PENDING and the amount matches; a mismatch goes to NEEDS_REVIEW | Accepted | Loop rules B5, C |
+| D-073 | 2026-12-27 | Cash rides are marked paid when the driver confirms "cash collected"; the cash is recorded against the driver's earnings | Proposed | Phase 6 |
+| D-074 | 2026-12-27 | Commission is a per-zone, per-vehicle percentage on the fare rule (0% until the owner sets it) | Proposed | Q9 default, Q74 |

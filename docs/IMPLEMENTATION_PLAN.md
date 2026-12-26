@@ -366,7 +366,7 @@ Each phase ends with something you can demo. With more than one developer, mobil
 - [x] `infra/docker-compose.yml`: `postgis/postgis` + `redis`; `.env.example`; env validated with zod at startup
 - [x] Backend skeleton: Express, pino logger with request id, error handler, `/health` and `/ready`, `withTransaction()` helper with deadlock retry, migration runner, Socket.IO with JWT handshake, BullMQ connection
 - [x] `packages/shared-types` (status lists, transitions, error codes) and `packages/validation`
-- [ ] Vitest against real Postgres and Redis; GitHub Actions running typecheck, lint and tests
+- [x] Vitest against real Postgres and Redis; GitHub Actions running typecheck, lint and tests
 - [ ] Expo apps and Next.js apps created as empty shells that call `/health`
 
 **Done when:** one command starts the database, Redis and the backend; CI is green; all four apps show "API OK".

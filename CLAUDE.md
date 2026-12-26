@@ -22,7 +22,7 @@ It has a customer app and a driver app (React Native + Expo), a customer website
 
 <!-- AI agents may update this section (GREEN). -->
 
-- Phase 0 done except a first green CI run (no GitHub remote yet). First commit: c0b5b8e.
+- Phase 0 done. GitHub: https://github.com/taskerrrpitamber-ops/Taskerrr (public), branch main; first CI run green (2026-12-27).
 - Phase 1 in progress (2026-12-24): backend auth/accounts done and tested; mobile login, profile, home and
   saved-places screens built in `packages/mobile-shared` (both apps bundle). Open: testing on real phones;
   "add saved place" UI waits for maps (Phase 3).
@@ -64,7 +64,14 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   start pickup, arrived, OTP, end trip, cancel/no-show, summary until Done), customer ride screen (ride code,
   in-trip, completed summary, SOS, share), emergency contacts screen in both apps. Both apps bundle; not yet
   tried on phones. Phase 5 "done when" (full ride on two phones) needs the owner. Customer live map waits on Q70.
-- Not committed yet: Phase 5 slice C (waiting for owner approval).
+- Phase 5 slice C committed and pushed (48d515d).
+- Phase 6 slice A done (2026-12-27): payments (cash confirmed by driver; online via PaymentGateway: FakeGateway
+  for dev/test, RazorpayGateway over REST, not yet run against live Razorpay, Q75), signed webhooks with
+  payment_events dedupe (10 parallel deliveries → one effect), checkout verification, reconciliation job
+  (5/15/60 min → NEEDS_REVIEW), unpaid online ride blocks booking (Q21), driver_earnings per completed ride
+  (commission_bps per fare rule, 0 until Q74), earnings summary. Dev-only `/dev-payments/:orderId/succeed`.
+  Next: slice B (wallet, refunds, payouts), slice C (payment and earnings screens).
+- Not committed yet: Phase 6 slice A (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

@@ -15,6 +15,7 @@ import {
 } from '../drivers/drivers.repository.ts';
 import { straightLineMeters } from '../maps/maps.ts';
 import { locationKey, ridePathKey } from '../presence/keys.ts';
+import { recordEarnings } from '../payments/payments.service.ts';
 import { calculateFare } from '../pricing/fare.ts';
 import * as repo from './rides.repository.ts';
 import type { RideEvents } from './rides.service.ts';
@@ -236,8 +237,9 @@ export function createTripService(deps: {
         per_km_paise: string;
         per_minute_paise: string;
         minimum_fare_paise: string;
+        commission_bps: number;
       }>(sql`
-        SELECT base_fare_paise, per_km_paise, per_minute_paise, minimum_fare_paise FROM fare_rules WHERE id = ${record.fareRuleId}`);
+        SELECT base_fare_paise, per_km_paise, per_minute_paise, minimum_fare_paise, commission_bps FROM fare_rules WHERE id = ${record.fareRuleId}`);
       const rule = rows[0];
       if (!rule) throw new AppError('INTERNAL', 'Fare rule missing');
       const fare = finalFare(
@@ -276,6 +278,12 @@ export function createTripService(deps: {
           'The trip has already ended',
         );
         await finishRideForDriver(tx, driver.id); // rides → drivers
+        await recordEarnings(tx, {
+          rideId,
+          driverId: driver.id,
+          grossFarePaise: fare.farePaise,
+          commissionBps: rule.commission_bps,
+        });
       });
       await redis.del(ridePathKey(rideId));
       return changed(rideId);

@@ -2,7 +2,9 @@ import type {
   ApiErrorBody,
   AuthTokens,
   AuthUser,
+  CheckoutOrder,
   DocumentType,
+  DriverEarnings,
   DriverProfile,
   EmergencyContact,
   Gender,
@@ -15,6 +17,7 @@ import type {
   PresenceState,
   Quote,
   Ride,
+  RidePayment,
   RideOffer,
   RideOtp,
   ReadyResponse,
@@ -228,6 +231,32 @@ export function createApiClient(options: ApiClientOptions) {
       request<ShareLink>(`/rides/${encodeURIComponent(rideId)}/share`, { method: 'POST' }),
     /** Public, no login: the share-trip page. */
     sharedTrip: (token: string) => request<SharedTrip>(`/share/${encodeURIComponent(token)}`),
+
+    // ---- payments (Phase 6). Paying carries an Idempotency-Key; a repeat returns the same waiting order. ----
+    ridePayment: (rideId: string) =>
+      request<RidePayment>(`/rides/${encodeURIComponent(rideId)}/payment`),
+    payRide: (rideId: string, method: 'UPI' | 'CARD', idempotencyKey: string) =>
+      request<CheckoutOrder>(`/rides/${encodeURIComponent(rideId)}/pay`, {
+        method: 'POST',
+        body: { method },
+        idempotencyKey,
+      }),
+    verifyPayment: (paymentId: string, gatewayPaymentId: string, signature: string) =>
+      request<RidePayment>(`/payments/${encodeURIComponent(paymentId)}/verify`, {
+        method: 'POST',
+        body: { gatewayPaymentId, signature },
+      }),
+    confirmCash: (rideId: string) =>
+      request<RidePayment>(`/rides/${encodeURIComponent(rideId)}/cash-collected`, {
+        method: 'POST',
+      }),
+    driverEarnings: () => request<DriverEarnings>('/drivers/me/earnings'),
+    /** Development only (fake gateway): plays the gateway and settles the order. */
+    devSettlePayment: (gatewayOrderId: string, outcome: 'succeed' | 'fail') =>
+      request<{ simulated: string }>(
+        `/dev-payments/${encodeURIComponent(gatewayOrderId)}/${outcome}`,
+        { method: 'POST' },
+      ),
 
     driverOffers: () => request<{ items: RideOffer[] }>('/drivers/me/offers'),
     acceptOffer: (offerId: string) =>

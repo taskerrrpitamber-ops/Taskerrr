@@ -8,7 +8,10 @@ import { bearer, fakePhone, type TestApp } from './helpers.ts';
 export const PICKUP = { lng: 72.83, lat: 19.02 };
 export const DROP = { lng: 72.86, lat: 19.07 };
 
-/** A test zone in central Mumbai with the PDF's bike and auto rates. */
+/**
+ * A test zone in central Mumbai with the PDF's bike and auto rates. Returns the zone the SERVER will pick for the
+ * pickup (an identical zone from an earlier test file wins the oldest-first tie-break, D-065).
+ */
 export async function createZone(t: TestApp): Promise<string> {
   const { rows } = await t.pool.query(
     `INSERT INTO service_areas (name, city, boundary)
@@ -23,7 +26,12 @@ export async function createZone(t: TestApp): Promise<string> {
      FROM vehicle_types WHERE code IN ('BIKE', 'AUTO')`,
     [rows[0].id],
   );
-  return rows[0].id as string;
+  const { rows: picked } = await t.pool.query(
+    `SELECT id FROM service_areas WHERE is_active AND ST_Covers(boundary, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography)
+     ORDER BY ST_Area(boundary), created_at, id LIMIT 1`,
+    [PICKUP.lng, PICKUP.lat],
+  );
+  return picked[0].id as string;
 }
 
 async function insertUser(t: TestApp, fullName: string | null, roles: Role[]) {
@@ -97,7 +105,12 @@ export async function quoteFor(t: TestApp, token: string, couponCode?: string): 
 export async function bookRide(
   t: TestApp,
   token: string,
-  opts: { vehicleTypeCode?: string; key?: string; couponCode?: string } = {},
+  opts: {
+    vehicleTypeCode?: string;
+    key?: string;
+    couponCode?: string;
+    paymentMethod?: 'CASH' | 'UPI' | 'CARD';
+  } = {},
 ): Promise<{ res: Response; quote: Quote; option: QuoteOption; ride: Ride }> {
   const quote = await quoteFor(t, token, opts.couponCode);
   const option = quote.options.find((o) => o.vehicleType.code === (opts.vehicleTypeCode ?? 'BIKE'));
@@ -106,7 +119,11 @@ export async function bookRide(
     .post('/api/v1/rides')
     .set(bearer(token))
     .set('Idempotency-Key', opts.key ?? `test-${randomUUID()}`)
-    .send({ quoteId: quote.quoteId, vehicleTypeId: option.vehicleType.id, paymentMethod: 'CASH' });
+    .send({
+      quoteId: quote.quoteId,
+      vehicleTypeId: option.vehicleType.id,
+      paymentMethod: opts.paymentMethod ?? 'CASH',
+    });
   return { res, quote, option, ride: res.body as Ride };
 }
 

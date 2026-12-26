@@ -13,6 +13,7 @@ import { createTokenService } from '../src/modules/auth/tokens.ts';
 import { FakeMapsProvider } from '../src/modules/maps/maps.ts';
 import { LocalStorageProvider } from '../src/modules/storage/storage.ts';
 import { createRealtimePublisher } from '../src/realtime/publisher.ts';
+import { FakeGateway } from '../src/modules/payments/gateway.ts';
 import { createRideEvents } from '../src/realtime/ride-events.ts';
 import type { DispatchScheduler } from '../src/modules/dispatch/dispatcher.ts';
 import { createLogger } from '../src/shared/logger.ts';
@@ -63,6 +64,7 @@ export function makeTestApp(options: { events?: boolean } = {}) {
   const events = options.events
     ? createRideEvents({ pool, redis, publisher, scheduler, getDispatcher: () => null })
     : {};
+  const gateway = new FakeGateway('test-fake-gateway-secret-0123456789', redis);
   const app = createApp({
     pool,
     redis,
@@ -74,6 +76,7 @@ export function makeTestApp(options: { events?: boolean } = {}) {
     maps,
     publisher,
     events,
+    gateway,
   });
   return {
     app,
@@ -85,6 +88,7 @@ export function makeTestApp(options: { events?: boolean } = {}) {
     maps,
     publisher,
     scheduled,
+    gateway,
     close: async () => {
       await pool.end();
       redis.disconnect();

@@ -18,6 +18,11 @@ const baseSchema = z.object({
   PUBLIC_WEB_URL: z.string().url().default('http://localhost:3000'),
   /** `fake` estimates routes from straight-line distance; never allowed in production (fares would be wrong). */
   MAPS_PROVIDER: z.enum(['fake']).default('fake'),
+  /** `fake` is for development and tests only. `razorpay` needs the three keys below (owner puts them in .env). */
+  PAYMENT_PROVIDER: z.enum(['fake', 'razorpay']).default('fake'),
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   CORS_ORIGINS: z
     .string()
@@ -37,6 +42,23 @@ const envSchema = baseSchema.superRefine((env, ctx) => {
       code: 'custom',
       path: ['SMS_PROVIDER'],
       message: 'console SMS is only allowed in development',
+    });
+  }
+  if (env.PAYMENT_PROVIDER === 'fake' && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PAYMENT_PROVIDER'],
+      message: 'fake payments are not allowed in production',
+    });
+  }
+  if (
+    env.PAYMENT_PROVIDER === 'razorpay' &&
+    !(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET)
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PAYMENT_PROVIDER'],
+      message: 'razorpay needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET',
     });
   }
   if (env.MAPS_PROVIDER === 'fake' && env.NODE_ENV === 'production') {

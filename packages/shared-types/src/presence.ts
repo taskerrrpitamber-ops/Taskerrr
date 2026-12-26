@@ -31,4 +31,6 @@ export interface SocketPayloads {
   'driver:location': { rideId: string; lng: number; lat: number; ts: number };
   /** To admins (room `admin:ops`). */
   'sos:raised': SosAlert;
+  /** To the ride's customer and driver when its payment changes. */
+  'payment:updated': { rideId: string; status: string };
 }

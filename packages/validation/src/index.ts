@@ -225,3 +225,12 @@ export const resolveSosSchema = z.object({ note: z.string().trim().min(3).max(50
 export const sosQueueQuerySchema = z.object({
   status: z.enum(['OPEN', 'ACKNOWLEDGED', 'RESOLVED']).default('OPEN'),
 });
+
+// ---- Phase 6: payments ----
+
+export const payRideSchema = z.object({ method: z.enum(['UPI', 'CARD']) });
+
+export const verifyPaymentSchema = z.object({
+  gatewayPaymentId: z.string().min(4).max(64),
+  signature: z.string().min(16).max(256),
+});

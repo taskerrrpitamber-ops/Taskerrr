@@ -37,6 +37,7 @@ describe('health and readiness', () => {
       storage: t.storage,
       maps: t.maps,
       publisher: t.publisher,
+      gateway: t.gateway,
     });
     const started = Date.now();
     const res = await request(downApp).get('/api/v1/ready').expect(503);

@@ -38,6 +38,15 @@ import {
   rideSafetyRoutes,
 } from './modules/safety/safety.routes.ts';
 import { createSafetyService } from './modules/safety/safety.service.ts';
+import { FakeGateway, type PaymentGateway } from './modules/payments/gateway.ts';
+import {
+  devPaymentRoutes,
+  earningsRoutes,
+  paymentRoutes,
+  ridePaymentRoutes,
+  type RequestWithRawBody,
+} from './modules/payments/payments.routes.ts';
+import { createPaymentsService } from './modules/payments/payments.service.ts';
 import { presenceRoutes } from './modules/presence/presence.routes.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import type { RealtimePublisher } from './realtime/publisher.ts';
@@ -56,6 +65,7 @@ export interface AppDeps {
   /** After-commit hooks for dispatch and realtime (Phase 4 slice B wires them). */
   events?: DispatchEvents;
   publisher: RealtimePublisher;
+  gateway: PaymentGateway;
   /** Customer website base URL for share-trip links. */
   webUrl?: string;
   /** Number of proxies in front of the API (for correct client IPs in rate limits). */
@@ -85,6 +95,7 @@ export function createApp({
   maps,
   events = {},
   publisher,
+  gateway,
   webUrl = 'http://localhost:3000',
   trustProxy = 0,
 }: AppDeps): Express {
@@ -103,7 +114,15 @@ export function createApp({
       },
     }),
   );
-  app.use(express.json({ limit: LIMITS.http.bodyLimit }));
+  // Keep the exact bytes for webhook signature checks (AI rule R-46).
+  app.use(
+    express.json({
+      limit: LIMITS.http.bodyLimit,
+      verify: (req, _res, buf) => {
+        (req as RequestWithRawBody).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
 
   const api = express.Router();
 
@@ -155,6 +174,12 @@ export function createApp({
   });
   api.use('/me/emergency-contacts', emergencyContactRoutes(safety, tokens));
   api.use('/rides', rideSafetyRoutes(safety, tokens));
+  const payments = createPaymentsService({ pool, gateway, publisher });
+  api.use('/rides', ridePaymentRoutes(payments, tokens));
+  api.use('/payments', paymentRoutes(payments, gateway, tokens));
+  api.use('/drivers/me/earnings', earningsRoutes(payments, tokens));
+  if (gateway instanceof FakeGateway)
+    api.use('/dev-payments', devPaymentRoutes(payments, gateway, tokens));
   api.use('/share', publicShareRoutes(safety, redis));
   api.use('/admin/sos', adminSosRoutes(safety, tokens));
   api.use(

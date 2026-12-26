@@ -8,6 +8,7 @@ import { isUniqueViolation, pgConstraint } from '../../shared/pg-errors.ts';
 import { withTransaction } from '../../shared/transaction.ts';
 import { findDriverForDispatch, setAvailability } from '../drivers/drivers.repository.ts';
 import { withdrawPendingOffers } from '../dispatch/offers.repository.ts';
+import { unpaidRideOf } from '../payments/payments.service.ts';
 import type { QuotesService } from '../pricing/quotes.service.ts';
 import { findActiveUser, lockActiveUser } from '../users/users.repository.ts';
 import * as repo from './rides.repository.ts';
@@ -70,6 +71,13 @@ export function createRidesService(deps: {
         throw new AppError('FORBIDDEN', 'Your account is blocked. Please contact support.');
       if (!user.fullName)
         throw new AppError('PROFILE_INCOMPLETE', 'Add your name to your profile before booking');
+      const unpaid = await unpaidRideOf(db, userId);
+      if (unpaid)
+        throw new AppError(
+          'UNPAID_DUES',
+          'Please pay for your last ride before booking a new one',
+          { rideId: unpaid },
+        );
       const asDriver = await findDriverForDispatch(db, userId);
       if (asDriver && asDriver.availabilityStatus !== 'OFFLINE') {
         throw new AppError('CONFLICT', 'Go offline as a driver before booking a ride for yourself');
