@@ -14,6 +14,7 @@ import type {
   LocationAck,
   LocationUpdate,
   PaymentMethod,
+  Payout,
   PresenceState,
   Quote,
   Ride,
@@ -23,6 +24,7 @@ import type {
   ReadyResponse,
   ReviewDecision,
   SavedLocation,
+  Wallet,
   SharedTrip,
   ShareLink,
   SosAlert,
@@ -251,6 +253,18 @@ export function createApiClient(options: ApiClientOptions) {
         method: 'POST',
       }),
     driverEarnings: () => request<DriverEarnings>('/drivers/me/earnings'),
+    driverPayouts: () => request<Payout[]>('/drivers/me/earnings/payouts'),
+    payRideFromWallet: (rideId: string) =>
+      request<RidePayment>(`/rides/${encodeURIComponent(rideId)}/pay-from-wallet`, {
+        method: 'POST',
+      }),
+    wallet: () => request<Wallet>('/me/wallet'),
+    topupWallet: (amountPaise: number, idempotencyKey: string) =>
+      request<CheckoutOrder>('/me/wallet/topup', {
+        method: 'POST',
+        body: { amountPaise },
+        idempotencyKey,
+      }),
     /** Development only (fake gateway): plays the gateway and settles the order. */
     devSettlePayment: (gatewayOrderId: string, outcome: 'succeed' | 'fail') =>
       request<{ simulated: string }>(

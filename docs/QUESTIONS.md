@@ -309,3 +309,10 @@ Answer:
 Default: keep the fake gateway until you have the keys.
 Answer:
 
+**Q76 Wallet limits and rules.** The Taskerrr wallet is "closed": money can only be spent on Taskerrr and never withdrawn as cash, which keeps it outside RBI's prepaid-wallet licence (worth confirming with your CA or lawyer in Phase 14). Limits now: top-up ₹10 to ₹10,000 at a time, balance at most ₹10,000.
+Default: closed wallet with those limits; refunds go to the wallet in v1.
+Answer:
+
+**Q77 Paying by wallet without enough balance.** A customer books with "Wallet" and their balance is lower than the fare. Should booking be refused up front, or allowed and charged at the end?
+Default: allowed; the wallet is charged when the ride completes, and if it is short the ride stays unpaid and the customer must pay (top up or UPI) before booking again (Q21).
+Answer:

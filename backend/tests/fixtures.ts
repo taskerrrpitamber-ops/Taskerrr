@@ -109,7 +109,7 @@ export async function bookRide(
     vehicleTypeCode?: string;
     key?: string;
     couponCode?: string;
-    paymentMethod?: 'CASH' | 'UPI' | 'CARD';
+    paymentMethod?: 'CASH' | 'UPI' | 'CARD' | 'WALLET';
   } = {},
 ): Promise<{ res: Response; quote: Quote; option: QuoteOption; ride: Ride }> {
   const quote = await quoteFor(t, token, opts.couponCode);

@@ -11,6 +11,7 @@ export const BOOKABLE_PAYMENT_METHODS = [
   'CASH',
   'UPI',
   'CARD',
+  'WALLET',
 ] as const satisfies readonly PaymentMethod[];
 
 export interface RidePlace {

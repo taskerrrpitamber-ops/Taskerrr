@@ -45,8 +45,11 @@ import {
   paymentRoutes,
   ridePaymentRoutes,
   type RequestWithRawBody,
+  adminPaymentRoutes,
 } from './modules/payments/payments.routes.ts';
 import { createPaymentsService } from './modules/payments/payments.service.ts';
+import { createWalletsService } from './modules/wallets/wallets.service.ts';
+import { adminWalletRoutes, walletRoutes } from './modules/wallets/wallets.routes.ts';
 import { presenceRoutes } from './modules/presence/presence.routes.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import type { RealtimePublisher } from './realtime/publisher.ts';
@@ -178,6 +181,10 @@ export function createApp({
   api.use('/rides', ridePaymentRoutes(payments, tokens));
   api.use('/payments', paymentRoutes(payments, gateway, tokens));
   api.use('/drivers/me/earnings', earningsRoutes(payments, tokens));
+  api.use('/admin', adminPaymentRoutes(payments, tokens));
+  const wallets = createWalletsService({ pool, payments });
+  api.use('/me/wallet', walletRoutes(wallets, tokens));
+  api.use('/admin/wallets', adminWalletRoutes(wallets, tokens));
   if (gateway instanceof FakeGateway)
     api.use('/dev-payments', devPaymentRoutes(payments, gateway, tokens));
   api.use('/share', publicShareRoutes(safety, redis));
@@ -186,7 +193,13 @@ export function createApp({
     '/rides',
     rideRoutes(
       createRidesService({ pool, redis, quotes, events }),
-      createTripService({ pool, redis, tokens, events }),
+      createTripService({
+        pool,
+        redis,
+        tokens,
+        events,
+        chargeWallet: (customerId, rideId) => payments.payRideFromWallet(customerId, rideId),
+      }),
       tokens,
     ),
   );

@@ -54,6 +54,19 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
     }
     expect(rolesGrant(['CUSTOMER'], 'driver:apply')).toBe(true);
   });
+  it('keeps refunds, wallet adjustments and payouts admin-only; everyone has their own wallet (§7)', () => {
+    for (const p of [
+      'payment:refund',
+      'wallet:adjust',
+      'wallet:view_any',
+      'payout:manage',
+    ] as const) {
+      expect(rolesGrant(['CUSTOMER', 'DRIVER'], p)).toBe(false);
+      expect(rolesGrant(['ADMIN'], p)).toBe(true);
+    }
+    for (const role of ['CUSTOMER', 'DRIVER', 'ADMIN'] as const)
+      expect(rolesGrant([role], 'wallet:manage_own')).toBe(true);
+  });
 });
 
 describe('admin user lookup', () => {

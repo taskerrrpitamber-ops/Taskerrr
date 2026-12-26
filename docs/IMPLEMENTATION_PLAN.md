@@ -425,9 +425,9 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 ### Phase 6 — Payments, wallet and earnings
 
-- [ ] Tables: payments, payment_events, wallets, wallet_transactions, driver_earnings, payouts
+- [x] Tables: payments, payment_events, wallets, wallet_transactions, driver_earnings, payouts
 - [ ] Cash flow; Razorpay orders, checkout, webhook with signature check, idempotent processing, reconciliation job
-- [ ] Wallet top-up, pay ride from wallet, refunds as new entries
+- [x] Wallet top-up, pay ride from wallet, refunds as new entries
 - [ ] Commission and per-ride earnings; driver earnings screen
 
 **Done when:** the same webhook sent 10 times gives exactly 1 successful payment and 1 ledger entry; 20 concurrent debits never make a wallet negative.

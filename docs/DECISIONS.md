@@ -82,3 +82,8 @@
 | D-072 | 2026-12-27 | A webhook or checkout result changes a payment only while it is PENDING and the amount matches; a mismatch goes to NEEDS_REVIEW | Accepted | Loop rules B5, C |
 | D-073 | 2026-12-27 | Cash rides are marked paid when the driver confirms "cash collected"; the cash is recorded against the driver's earnings | Proposed | Phase 6 |
 | D-074 | 2026-12-27 | Commission is a per-zone, per-vehicle percentage on the fare rule (0% until the owner sets it) | Proposed | Q9 default, Q74 |
+| D-075 | 2026-12-27 | The wallet is closed-loop (spend on Taskerrr only, no withdrawals); balance and ledger change in one transaction, the ledger is append-only and a CHECK keeps the balance ≥ 0 | Proposed | Q76 default; loop rules C |
+| D-076 | 2026-12-27 | v1 refunds go to the customer's wallet as new ledger rows; refunds to the original UPI/card come with live Razorpay | Proposed | Q75, Q76 |
+| D-077 | 2026-12-27 | WALLET rides are charged automatically after completion; a short balance leaves the ride unpaid (Q21 blocks the next booking) | Proposed | Q77 default |
+| D-078 | 2026-12-27 | A payout settles all of a driver's unsettled earnings at once; amount = net earnings − cash kept (can be negative: the driver owes Taskerrr); recorded by an admin with the bank reference and audited | Proposed | Q25 default |
+| D-079 | 2026-12-27 | If an online payment succeeds after the ride was already paid another way, it goes to NEEDS_REVIEW for a refund, never a second SUCCESS | Proposed | Phase 6 |

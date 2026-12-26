@@ -71,7 +71,12 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   (5/15/60 min → NEEDS_REVIEW), unpaid online ride blocks booking (Q21), driver_earnings per completed ride
   (commission_bps per fare rule, 0 until Q74), earnings summary. Dev-only `/dev-payments/:orderId/succeed`.
   Next: slice B (wallet, refunds, payouts), slice C (payment and earnings screens).
-- Not committed yet: Phase 6 slice A (waiting for owner approval).
+- Phase 6 slice A committed and pushed (2d1cc15, CI green). Slice B done (2026-12-27): closed wallet (top-up via
+  gateway, credited once by webhook/reconcile; ledger append-only; balance CHECK ≥ 0; 20-way debit race test),
+  WALLET rides auto-charged on completion (short balance → unpaid, Q77), `POST /rides/:id/pay-from-wallet`, admin
+  refunds to wallet (partial/full, never more than paid, audited), admin wallet adjust, payouts (preview, record,
+  settle earnings; driver sees own at `/drivers/me/earnings/payouts`). Migration 0009. Next: slice C (screens).
+- Not committed yet: Phase 6 slice B (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

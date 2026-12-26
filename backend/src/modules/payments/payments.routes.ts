@@ -1,5 +1,12 @@
 import { Router, type Request } from 'express';
-import { idempotencyKeySchema, payRideSchema, verifyPaymentSchema } from '@taskerrr/validation';
+import {
+  idempotencyKeySchema,
+  payoutPreviewQuerySchema,
+  payoutSchema,
+  payRideSchema,
+  refundSchema,
+  verifyPaymentSchema,
+} from '@taskerrr/validation';
 import { AppError } from '../../shared/errors.ts';
 import { idParam } from '../../shared/params.ts';
 import { authenticate, authorize, requireAuth } from '../auth/middleware.ts';
@@ -9,7 +16,7 @@ import type { PaymentsService } from './payments.service.ts';
 
 export type RequestWithRawBody = Request & { rawBody?: Buffer };
 
-function idempotencyKeyOf(req: Request): string {
+export function idempotencyKeyOf(req: Request): string {
   const parsed = idempotencyKeySchema.safeParse(req.headers['idempotency-key']);
   if (!parsed.success)
     throw new AppError('VALIDATION_FAILED', 'Send an Idempotency-Key header (16–128 characters)');
@@ -35,6 +42,15 @@ export function ridePaymentRoutes(payments: PaymentsService, tokens: TokenServic
         ),
       );
   });
+  // Paying from the wallet is naturally idempotent: one wallet payment per ride (unique key wallet:{rideId}).
+  router.post(
+    '/:id/pay-from-wallet',
+    authenticate(tokens),
+    authorize('ride:pay'),
+    async (req, res) => {
+      res.json(await payments.payRideFromWallet(requireAuth(req).userId, idParam(req.params.id)));
+    },
+  );
   router.post(
     '/:id/cash-collected',
     authenticate(tokens),
@@ -80,6 +96,52 @@ export function earningsRoutes(payments: PaymentsService, tokens: TokenService):
   const router = Router();
   router.get('/', authenticate(tokens), authorize('earnings:read_own'), async (req, res) => {
     res.json(await payments.driverEarnings(requireAuth(req).userId));
+  });
+  router.get('/payouts', authenticate(tokens), authorize('earnings:read_own'), async (req, res) => {
+    res.json(await payments.driverPayouts(requireAuth(req).userId));
+  });
+  return router;
+}
+
+const requestIdOf = (req: { id?: unknown }) => (typeof req.id === 'string' ? req.id : undefined);
+
+/** Mounted on /admin (APP_PERMISSIONS.md §7: refunds and payouts are admin-only, with a reason, audited). */
+export function adminPaymentRoutes(payments: PaymentsService, tokens: TokenService): Router {
+  const router = Router();
+  router.post(
+    '/payments/:id/refund',
+    authenticate(tokens),
+    authorize('payment:refund'),
+    async (req, res) => {
+      const { amountPaise, reason } = refundSchema.parse(req.body);
+      res.json(
+        await payments.refund(
+          requireAuth(req).userId,
+          idParam(req.params.id),
+          amountPaise,
+          reason,
+          idempotencyKeyOf(req),
+          requestIdOf(req),
+        ),
+      );
+    },
+  );
+  router.get(
+    '/payouts/preview',
+    authenticate(tokens),
+    authorize('payout:manage'),
+    async (req, res) => {
+      const { driverId } = payoutPreviewQuerySchema.parse(req.query);
+      res.json(await payments.payoutPreview(driverId));
+    },
+  );
+  router.post('/payouts', authenticate(tokens), authorize('payout:manage'), async (req, res) => {
+    const { driverId, reference } = payoutSchema.parse(req.body);
+    res
+      .status(201)
+      .json(
+        await payments.createPayout(requireAuth(req).userId, driverId, reference, requestIdOf(req)),
+      );
   });
   return router;
 }

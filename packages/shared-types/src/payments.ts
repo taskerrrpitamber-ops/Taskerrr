@@ -40,3 +40,36 @@ export interface DriverEarnings {
   unsettledCashPaise: number;
   recent: EarningsLine[];
 }
+
+export interface WalletTransaction {
+  id: string;
+  type: 'CREDIT' | 'DEBIT';
+  reason: 'TOPUP' | 'RIDE_PAYMENT' | 'REFUND' | 'ADJUSTMENT';
+  amountPaise: number;
+  balanceAfterPaise: number;
+  description: string | null;
+  rideId: string | null;
+  createdAt: string;
+}
+
+export interface Wallet {
+  balancePaise: number;
+  transactions: WalletTransaction[];
+}
+
+export interface PayoutPreview {
+  driverId: string;
+  ridesCount: number;
+  netEarningsPaise: number;
+  cashKeptPaise: number;
+  /** net earnings − cash kept; negative means the driver owes Taskerrr. */
+  amountPaise: number;
+}
+
+export interface Payout {
+  id: string;
+  amountPaise: number;
+  ridesCount: number;
+  reference: string;
+  createdAt: string;
+}

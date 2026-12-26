@@ -85,6 +85,13 @@ export const LIMITS = {
   safety: { maxEmergencyContacts: 3, shareLinkMaxTtlSec: 12 * 3600 },
   /** Loop rules B4: PENDING payments are checked at 5, 15 and 60 minutes, then NEEDS_REVIEW. */
   payments: { reconcileAfterMin: [5, 15, 60], reconcileBatch: 100, orphanAfterMin: 5 },
+  /** Closed wallet, usable only for Taskerrr (Q76: amounts are my picks). */
+  wallet: {
+    minTopupPaise: 1000,
+    maxTopupPaise: 1_000_000,
+    maxBalancePaise: 1_000_000,
+    recentTransactions: 30,
+  },
   /** Loop rules B4: outgoing provider calls. */
   providerCalls: {
     attempts: 3,

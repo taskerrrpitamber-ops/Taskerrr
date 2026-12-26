@@ -234,3 +234,21 @@ export const verifyPaymentSchema = z.object({
   gatewayPaymentId: z.string().min(4).max(64),
   signature: z.string().min(16).max(256),
 });
+
+// ---- Phase 6 slice B: wallet, refunds, payouts ----
+
+const paise = z.number().int();
+export const walletTopupSchema = z.object({ amountPaise: paise.positive() });
+export const refundSchema = z.object({
+  amountPaise: paise.positive(),
+  reason: z.string().trim().min(3).max(300),
+});
+export const walletAdjustSchema = z.object({
+  amountPaise: paise.refine((v) => v !== 0, 'Amount cannot be zero'),
+  reason: z.string().trim().min(3).max(200),
+});
+export const payoutSchema = z.object({
+  driverId: z.string().uuid(),
+  reference: z.string().trim().min(3).max(100),
+});
+export const payoutPreviewQuerySchema = z.object({ driverId: z.string().uuid() });

@@ -73,8 +73,13 @@ export function createTripService(deps: {
   redis: Redis;
   tokens: TokenService;
   events?: RideEvents;
+  /**
+   * Called after a WALLET ride is committed as COMPLETED, to charge the wallet. Best effort: if it fails (e.g. not
+   * enough balance) the ride stays unpaid and Q21 asks the customer to pay before the next booking.
+   */
+  chargeWallet?: (customerId: string, rideId: string) => Promise<unknown>;
 }) {
-  const { pool, redis, tokens, events = {} } = deps;
+  const { pool, redis, tokens, events = {}, chargeWallet } = deps;
   const db = dbOf(pool);
 
   /** The caller must be the ride's assigned driver; anyone else gets 404 (AI rule R-41). */
@@ -286,6 +291,9 @@ export function createTripService(deps: {
         });
       });
       await redis.del(ridePathKey(rideId));
+      if (chargeWallet && record.ride.paymentMethod === 'WALLET') {
+        await chargeWallet(record.customerId, rideId).catch(() => undefined);
+      }
       return changed(rideId);
     },
 
