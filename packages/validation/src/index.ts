@@ -206,3 +206,22 @@ export const driverCancelSchema = z.object({
   /** Only after waiting 5 minutes at the pickup (APP_PERMISSIONS.md §5). */
   customerNoShow: z.boolean().default(false),
 });
+
+// ---- Phase 5 slice B: safety ----
+
+export const emergencyContactSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  phone: indianPhoneSchema,
+});
+
+export const raiseSosSchema = z.object({
+  lng: lngLatSchema.shape.lng.optional(),
+  lat: lngLatSchema.shape.lat.optional(),
+  note: z.string().trim().max(200).optional(),
+});
+
+export const resolveSosSchema = z.object({ note: z.string().trim().min(3).max(500) });
+
+export const sosQueueQuerySchema = z.object({
+  status: z.enum(['OPEN', 'ACKNOWLEDGED', 'RESOLVED']).default('OPEN'),
+});

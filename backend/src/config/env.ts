@@ -14,6 +14,8 @@ const baseSchema = z.object({
   LOCAL_STORAGE_DIR: z.string().default('.uploads'),
   /** Base URL the apps use to reach this API (signed upload links point here in local storage mode). */
   PUBLIC_API_URL: z.string().url().optional(),
+  /** Customer website base URL, used in share-trip links. */
+  PUBLIC_WEB_URL: z.string().url().default('http://localhost:3000'),
   /** `fake` estimates routes from straight-line distance; never allowed in production (fares would be wrong). */
   MAPS_PROVIDER: z.enum(['fake']).default('fake'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),

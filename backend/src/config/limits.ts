@@ -81,6 +81,8 @@ export const LIMITS = {
     pathMaxPoints: 5000,
     pathTtlSec: 86_400,
   },
+  /** Phase 5 slice B (Q23 default). */
+  safety: { maxEmergencyContacts: 3, shareLinkMaxTtlSec: 12 * 3600 },
   /** Loop rules B3: stuck-ride watchdog. */
   watchdog: {
     searchingMaxSec: 180,

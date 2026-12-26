@@ -75,3 +75,6 @@
 | D-065 | 2026-12-26 | Overlapping zones of equal size resolve oldest-first | Accepted | Found via an order-dependent test in Phase 5 |
 | D-066 | 2026-12-26 | A fare rule that priced a ride is never edited; admins create a new rule (the final fare re-uses the old rule's rates) | Proposed | Phase 5; Phase 8 admin must enforce |
 | D-067 | 2026-12-26 | Without enough GPS points, the final fare uses the estimated distance (never charge for distance we can't see) | Proposed | Phase 5 |
+| D-068 | 2026-12-26 | Up to 3 emergency contacts per person; SOS texts all of them once per alert, with a share-trip link | Proposed | Q23 default; the count is my pick |
+| D-069 | 2026-12-26 | Share-trip links are stateless signed tokens (12 h max) that also stop when the ride ends; no phone numbers are shown | Proposed | Phase 5 |
+| D-070 | 2026-12-26 | Until maps (Q70), the share page links to OpenStreetMap for the driver's position | Proposed | Phase 5 |

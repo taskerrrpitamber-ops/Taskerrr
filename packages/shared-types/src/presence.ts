@@ -1,4 +1,5 @@
 import type { RideOffer, Ride } from './rides.ts';
+import type { SosAlert } from './safety.ts';
 
 // Phase 4 slice B: driver presence and realtime payloads (plan §5.4, AI rule R-52).
 
@@ -28,4 +29,6 @@ export interface SocketPayloads {
   'ride:offer_withdrawn': { rideId: string };
   'ride:status': Ride;
   'driver:location': { rideId: string; lng: number; lat: number; ts: number };
+  /** To admins (room `admin:ops`). */
+  'sos:raised': SosAlert;
 }

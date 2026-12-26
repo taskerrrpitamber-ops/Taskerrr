@@ -31,6 +31,13 @@ import { createDispatchService, type DispatchEvents } from './modules/dispatch/d
 import { driverOfferRoutes, rideRoutes } from './modules/rides/rides.routes.ts';
 import { createRidesService } from './modules/rides/rides.service.ts';
 import { createTripService } from './modules/rides/trip.service.ts';
+import {
+  adminSosRoutes,
+  emergencyContactRoutes,
+  publicShareRoutes,
+  rideSafetyRoutes,
+} from './modules/safety/safety.routes.ts';
+import { createSafetyService } from './modules/safety/safety.service.ts';
 import { presenceRoutes } from './modules/presence/presence.routes.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import type { RealtimePublisher } from './realtime/publisher.ts';
@@ -49,6 +56,8 @@ export interface AppDeps {
   /** After-commit hooks for dispatch and realtime (Phase 4 slice B wires them). */
   events?: DispatchEvents;
   publisher: RealtimePublisher;
+  /** Customer website base URL for share-trip links. */
+  webUrl?: string;
   /** Number of proxies in front of the API (for correct client IPs in rate limits). */
   trustProxy?: number;
 }
@@ -76,6 +85,7 @@ export function createApp({
   maps,
   events = {},
   publisher,
+  webUrl = 'http://localhost:3000',
   trustProxy = 0,
 }: AppDeps): Express {
   const app = express();
@@ -134,6 +144,19 @@ export function createApp({
   api.use('/admin/verification', adminVerificationRoutes(drivers, tokens));
   const quotes = createQuotesService({ pool, redis, maps });
   api.use('/quotes', quoteRoutes(quotes, tokens));
+  const safety = createSafetyService({
+    pool,
+    redis,
+    tokens,
+    sms,
+    publisher,
+    webUrl,
+    log: (m, d) => logger.warn(d, m),
+  });
+  api.use('/me/emergency-contacts', emergencyContactRoutes(safety, tokens));
+  api.use('/rides', rideSafetyRoutes(safety, tokens));
+  api.use('/share', publicShareRoutes(safety, redis));
+  api.use('/admin/sos', adminSosRoutes(safety, tokens));
   api.use(
     '/rides',
     rideRoutes(

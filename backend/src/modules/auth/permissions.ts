@@ -19,9 +19,11 @@ const EVERYONE = [
   'vehicle_type:read',
   'quote:create',
   'ride:read_own',
+  'emergency_contact:manage_own',
+  'ride:sos',
 ] as const;
 /** Phase 4 (APP_PERMISSIONS.md §5): every user is a CUSTOMER; booking and cancelling are customer actions. */
-const CUSTOMER_ONLY = ['ride:book', 'ride:cancel_own', 'ride:read_otp'] as const;
+const CUSTOMER_ONLY = ['ride:book', 'ride:cancel_own', 'ride:read_otp', 'ride:share'] as const;
 const DRIVER_ONLY = [
   'driver_profile:manage_own',
   'offer:respond',
@@ -32,6 +34,7 @@ const ADMIN_ONLY = [
   'user:read_any',
   'driver_verification:review',
   'driver_document:view_any',
+  'sos:manage',
 ] as const;
 
 export const PERMISSIONS = [...EVERYONE, ...CUSTOMER_ONLY, ...DRIVER_ONLY, ...ADMIN_ONLY] as const;

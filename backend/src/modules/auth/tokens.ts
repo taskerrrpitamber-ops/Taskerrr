@@ -16,6 +16,7 @@ export function createTokenService(jwtSecret: string) {
   const key = new TextEncoder().encode(jwtSecret);
   const otpKey = createHash('sha256').update(`otp:${jwtSecret}`).digest();
   const rideOtpKey = createHash('sha256').update(`ride-otp:${jwtSecret}`).digest();
+  const shareKey = createHash('sha256').update(`share:${jwtSecret}`).digest();
 
   return {
     async signAccessToken(claims: AccessClaims): Promise<string> {
@@ -60,6 +61,33 @@ export function createTokenService(jwtSecret: string) {
       return (digest.readUInt32BE(0) % 10 ** LIMITS.trip.rideOtpDigits)
         .toString()
         .padStart(LIMITS.trip.rideOtpDigits, '0');
+    },
+
+    /** Share-trip link token: ride id + expiry, HMAC-signed; compared as exact text (D-053). */
+    signShareToken(rideId: string, expiresAtSec: number): string {
+      const payload = Buffer.from(JSON.stringify({ r: rideId, e: expiresAtSec })).toString(
+        'base64url',
+      );
+      return `${payload}.${createHmac('sha256', shareKey).update(payload).digest('base64url')}`;
+    },
+
+    verifyShareToken(token: string): string | null {
+      const [payload, signature] = token.split('.');
+      if (!payload || !signature) return null;
+      const expected = Buffer.from(
+        createHmac('sha256', shareKey).update(payload).digest('base64url'),
+      );
+      const actual = Buffer.from(signature);
+      if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+      try {
+        const { r, e } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+          r: unknown;
+          e: unknown;
+        };
+        return typeof r === 'string' && typeof e === 'number' && e > Date.now() / 1000 ? r : null;
+      } catch {
+        return null;
+      }
     },
 
     rideOtpMatches(rideId: string, version: number, code: string): boolean {

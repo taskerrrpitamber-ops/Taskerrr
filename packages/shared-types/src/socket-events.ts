@@ -4,5 +4,6 @@ export const SOCKET_EVENTS = {
   rideOfferWithdrawn: 'ride:offer_withdrawn',
   rideStatus: 'ride:status',
   driverLocation: 'driver:location',
+  sosRaised: 'sos:raised',
 } as const;
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];

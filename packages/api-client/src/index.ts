@@ -4,6 +4,7 @@ import type {
   AuthUser,
   DocumentType,
   DriverProfile,
+  EmergencyContact,
   Gender,
   HealthResponse,
   LoginResponse,
@@ -19,6 +20,9 @@ import type {
   ReadyResponse,
   ReviewDecision,
   SavedLocation,
+  SharedTrip,
+  ShareLink,
+  SosAlert,
   UploadContentType,
   UploadUrlResponse,
   VehicleType,
@@ -208,6 +212,23 @@ export function createApiClient(options: ApiClientOptions) {
         method: 'POST',
         body: { reason, customerNoShow },
       }),
+    // ---- safety (Phase 5) ----
+    emergencyContacts: () => request<{ items: EmergencyContact[] }>('/me/emergency-contacts'),
+    addEmergencyContact: (input: { name: string; phone: string }) =>
+      request<EmergencyContact>('/me/emergency-contacts', { method: 'POST', body: input }),
+    deleteEmergencyContact: (id: string) =>
+      request<void>(`/me/emergency-contacts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    /** Safe to press twice: the server returns the same open alert (no second alert). */
+    raiseSos: (rideId: string, input: { lng?: number; lat?: number; note?: string } = {}) =>
+      request<SosAlert>(`/rides/${encodeURIComponent(rideId)}/sos`, {
+        method: 'POST',
+        body: input,
+      }),
+    shareRide: (rideId: string) =>
+      request<ShareLink>(`/rides/${encodeURIComponent(rideId)}/share`, { method: 'POST' }),
+    /** Public, no login: the share-trip page. */
+    sharedTrip: (token: string) => request<SharedTrip>(`/share/${encodeURIComponent(token)}`),
+
     driverOffers: () => request<{ items: RideOffer[] }>('/drivers/me/offers'),
     acceptOffer: (offerId: string) =>
       request<Ride>(`/drivers/me/offers/${encodeURIComponent(offerId)}/accept`, { method: 'POST' }),

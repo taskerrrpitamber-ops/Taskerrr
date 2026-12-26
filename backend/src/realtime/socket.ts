@@ -10,6 +10,7 @@ import { REALTIME_CHANNEL, type RealtimeMessage } from './publisher.ts';
 export interface SocketUser {
   userId: string;
   driverId: string | null;
+  isAdmin: boolean;
 }
 
 export interface SocketOptions {
@@ -42,7 +43,11 @@ export function attachSocketServer(httpServer: HttpServer, opts: SocketOptions) 
       claims.roles.includes('DRIVER') && opts.resolveDriverId
         ? await opts.resolveDriverId(claims.userId)
         : null;
-    (socket.data as { user: SocketUser }).user = { userId: claims.userId, driverId };
+    (socket.data as { user: SocketUser }).user = {
+      userId: claims.userId,
+      driverId,
+      isAdmin: claims.roles.includes('ADMIN'),
+    };
     next();
   });
 
@@ -50,6 +55,8 @@ export function attachSocketServer(httpServer: HttpServer, opts: SocketOptions) 
     const { user } = socket.data as { user: SocketUser };
     void socket.join(`user:${user.userId}`);
     if (user.driverId) void socket.join(`driver:${user.driverId}`);
+    // SOS alerts and operations events (APP_PERMISSIONS.md §10).
+    if (user.isAdmin) void socket.join('admin:ops');
 
     // Drivers may stream location over the socket instead of HTTP (plan §5.4). Same checks either way.
     socket.on(

@@ -25,6 +25,7 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
       'presence:manage_own',
       'trip:drive',
       'ride:read_otp',
+      'ride:share',
       'ride:book',
       'ride:cancel_own',
     ];

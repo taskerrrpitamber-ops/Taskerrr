@@ -71,6 +71,7 @@ const app = createApp({
   maps: new CachedMapsProvider(new FakeMapsProvider(), redis),
   events,
   publisher,
+  webUrl: env.PUBLIC_WEB_URL,
   trustProxy: env.TRUST_PROXY,
 });
 const server = createServer(app);
