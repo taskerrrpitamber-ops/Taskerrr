@@ -76,7 +76,12 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   WALLET rides auto-charged on completion (short balance → unpaid, Q77), `POST /rides/:id/pay-from-wallet`, admin
   refunds to wallet (partial/full, never more than paid, audited), admin wallet adjust, payouts (preview, record,
   settle earnings; driver sees own at `/drivers/me/earnings/payouts`). Migration 0009. Next: slice C (screens).
-- Not committed yet: Phase 6 slice B (waiting for owner approval).
+- Phase 6 slice B committed and pushed (abbb9b5, CI green). Slice C done (2026-12-27): wallet screen (shared, in
+  the customer app), payment panel on the finished ride (UPI via the dev test gateway, pay from wallet, cash note),
+  "Wallet" at booking, "pay for your last ride" when booking is blocked (Q21), driver "I collected cash" button
+  and earnings screen (today, 7 days, cash kept, recent rides, payouts). Both apps bundle; live smoke of the wallet
+  top-up through the real api-client passed; not yet tried on phones. Razorpay in the app waits on Q75/Q78.
+- Not committed yet: Phase 6 slice C (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

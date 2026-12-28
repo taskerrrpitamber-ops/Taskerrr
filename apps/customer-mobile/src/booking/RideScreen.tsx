@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { ACTIVE_RIDE_KEY } from './CustomerHomeScreen.tsx';
 import { km, metersBetween, rupees } from './format.ts';
+import { PaymentPanel } from './PaymentPanel.tsx';
 
 const REASONS = ['Plans changed', 'Driver is too far', 'Booked by mistake'];
 const PICKUP_PHASE = ['ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_ARRIVED'];
@@ -149,9 +150,6 @@ export function RideScreen() {
             <Title>You've arrived</Title>
             <View style={styles.card}>
               <Text style={styles.fare}>{rupees(r.totalPaise)}</Text>
-              <Text style={styles.sub}>
-                {r.paymentMethod === 'CASH' ? 'Please pay your driver in cash.' : 'Paid online.'}
-              </Text>
               {r.actualDistanceMeters !== null ? (
                 <Text style={styles.sub}>
                   {km(r.actualDistanceMeters)} · {Math.round((r.actualDurationSeconds ?? 0) / 60)}{' '}
@@ -165,6 +163,7 @@ export function RideScreen() {
                 </Hint>
               ) : null}
             </View>
+            <PaymentPanel ride={r} />
             <Button title="Done" onPress={() => router.replace('/home')} />
           </>
         ) : null}
@@ -186,7 +185,8 @@ export function RideScreen() {
 
         {r.status !== 'COMPLETED' ? (
           <Text style={styles.sub}>
-            {rupees(r.totalPaise)} · {r.paymentMethod === 'CASH' ? 'Cash' : r.paymentMethod}
+            {rupees(r.totalPaise)} ·{' '}
+            {r.paymentMethod === 'CASH' ? 'Cash' : r.paymentMethod === 'WALLET' ? 'Wallet' : 'UPI'}
           </Text>
         ) : null}
         <ErrorText message={error} />

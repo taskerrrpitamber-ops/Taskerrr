@@ -1,3 +1,4 @@
+import { ApiError } from '@taskerrr/api-client';
 import {
   Button,
   colors,
@@ -21,6 +22,7 @@ import { km, newIdempotencyKey, rupees } from './format.ts';
 const PAYMENTS: { method: PaymentMethod; label: string }[] = [
   { method: 'CASH', label: 'Cash' },
   { method: 'UPI', label: 'UPI' },
+  { method: 'WALLET', label: 'Wallet' },
 ];
 
 function Chip({
@@ -50,6 +52,7 @@ export function BookScreen() {
   const [payment, setPayment] = useState<PaymentMethod>('CASH');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unpaidRideId, setUnpaidRideId] = useState<string | null>(null);
   const places = useQuery({
     queryKey: ['saved-locations', user?.id],
     queryFn: () => authed((api) => api.savedLocations()),
@@ -105,6 +108,10 @@ export function BookScreen() {
       router.replace({ pathname: '/ride', params: { id: ride.id } });
     } catch (e) {
       setError(errorMessage(e));
+      // Q21: an unpaid online ride blocks booking; offer a way straight to paying it.
+      const unpaid = e instanceof ApiError && e.body?.error.code === 'UNPAID_DUES';
+      const rideId = unpaid ? e.body?.error.details?.rideId : undefined;
+      setUnpaidRideId(typeof rideId === 'string' ? rideId : null);
     } finally {
       setBusy(false);
     }
@@ -164,6 +171,13 @@ export function BookScreen() {
         ) : null}
 
         <ErrorText message={error} />
+        {unpaidRideId ? (
+          <Button
+            title="Pay for your last ride"
+            kind="plain"
+            onPress={() => router.push({ pathname: '/ride', params: { id: unpaidRideId } })}
+          />
+        ) : null}
         {quote ? (
           <Button title="Book" busy={busy} onPress={() => void book()} />
         ) : busy ? (

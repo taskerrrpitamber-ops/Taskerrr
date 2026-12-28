@@ -55,3 +55,28 @@ describe('api client retries (loop rules B4)', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('wallet and payout routes (Phase 6)', () => {
+  it('call the paths the backend mounts, with the idempotency key on top-up', async () => {
+    const { client, fetchImpl } = setup([
+      json(200, { balancePaise: 0, transactions: [] }),
+      json(201, { paymentId: 'p' }),
+      json(200, { status: 'SUCCESS' }),
+      json(200, []),
+    ]);
+    await client.wallet();
+    await client.topupWallet(10_000, 'topup-0123456789abcdef');
+    await client.payRideFromWallet('ride-1');
+    await client.driverPayouts();
+    const calls = fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      'GET http://api.test/api/v1/me/wallet',
+      'POST http://api.test/api/v1/me/wallet/topup',
+      'POST http://api.test/api/v1/rides/ride-1/pay-from-wallet',
+      'GET http://api.test/api/v1/drivers/me/earnings/payouts',
+    ]);
+    const topupInit = (calls[1] as [string, RequestInit])[1];
+    expect(new Headers(topupInit.headers).get('Idempotency-Key')).toBe('topup-0123456789abcdef');
+    expect(JSON.parse(String(topupInit.body))).toEqual({ amountPaise: 10_000 });
+  });
+});

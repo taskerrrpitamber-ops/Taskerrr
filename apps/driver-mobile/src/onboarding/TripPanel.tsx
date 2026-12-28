@@ -125,7 +125,8 @@ export function TripPanel({ ride, onUpdate }: { ride: Ride; onUpdate: (ride: Rid
 
       <ErrorText message={error} />
       <Text style={styles.sub}>
-        {rupees(ride.totalPaise)} · {ride.paymentMethod === 'CASH' ? 'collect cash' : 'paid online'}
+        {rupees(ride.totalPaise)} ·{' '}
+        {ride.paymentMethod === 'CASH' ? 'collect cash' : 'customer pays in the app'}
       </Text>
       {toPickup ? <Button title="Cancel ride" kind="plain" onPress={cancel} /> : null}
     </View>
@@ -134,7 +135,27 @@ export function TripPanel({ ride, onUpdate }: { ride: Ride; onUpdate: (ride: Rid
 
 /** Shown after the trip ends, until the driver taps Done. */
 export function TripSummary({ ride, onDone }: { ride: Ride; onDone: () => void }) {
+  const { authed } = useSession();
   const completed = ride.status === 'COMPLETED';
+  const cash = ride.paymentMethod === 'CASH';
+  const [cashDone, setCashDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Safe to tap twice: the server records cash once per ride (D-073).
+  async function confirmCash() {
+    setBusy(true);
+    setError(null);
+    try {
+      await authed((api) => api.confirmCash(ride.id));
+      setCashDone(true);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <View style={[styles.card, { backgroundColor: completed ? '#E8F5EE' : '#FDECEC' }]}>
       <Text style={styles.big}>{completed ? 'Trip complete' : 'Ride cancelled'}</Text>
@@ -142,8 +163,20 @@ export function TripSummary({ ride, onDone }: { ride: Ride; onDone: () => void }
         <>
           <Text style={styles.fare}>{rupees(ride.totalPaise)}</Text>
           <Text style={styles.sub}>
-            {ride.paymentMethod === 'CASH' ? 'Collect this amount in cash.' : 'Paid online.'}
+            {!cash
+              ? 'The customer pays in the app.'
+              : cashDone
+                ? 'Cash recorded. Thank you.'
+                : 'Collect this amount in cash.'}
           </Text>
+          {cash && !cashDone ? (
+            <Button
+              title={`I collected ${rupees(ride.totalPaise)}`}
+              busy={busy}
+              onPress={() => void confirmCash()}
+            />
+          ) : null}
+          <ErrorText message={error} />
           {ride.actualDistanceMeters !== null ? (
             <Text style={styles.sub}>
               {(ride.actualDistanceMeters / 1000).toFixed(1)} km ·{' '}
@@ -154,7 +187,11 @@ export function TripSummary({ ride, onDone }: { ride: Ride; onDone: () => void }
       ) : (
         <Text style={styles.sub}>{ride.cancellationReason ?? 'This ride was cancelled.'}</Text>
       )}
-      <Button title="Done" onPress={onDone} />
+      <Button
+        title="Done"
+        kind={completed && cash && !cashDone ? 'plain' : 'primary'}
+        onPress={onDone}
+      />
     </View>
   );
 }

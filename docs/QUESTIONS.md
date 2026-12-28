@@ -316,3 +316,7 @@ Answer:
 **Q77 Paying by wallet without enough balance.** A customer books with "Wallet" and their balance is lower than the fare. Should booking be refused up front, or allowed and charged at the end?
 Default: allowed; the wallet is charged when the ride completes, and if it is short the ride stays unpaid and the customer must pay (top up or UPI) before booking again (Q21).
 Answer:
+
+**Q78 In-app Razorpay checkout.** Paying by UPI/card inside the app needs either Razorpay's React Native SDK (a new dependency that only works in a development build, see Q73) or a small Razorpay checkout web page opened from the app (no native dependency). Both need your approval for the new code or dependency.
+Default: decide when the Razorpay test keys arrive (Q75); until then the apps use the development test gateway and show "online payment is not switched on yet" for Razorpay.
+Answer:
