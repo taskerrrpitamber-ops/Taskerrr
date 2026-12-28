@@ -185,7 +185,10 @@ export function DriverHomeScreen() {
 
         <View style={{ marginTop: 'auto', gap: 4 }}>
           {p?.verificationStatus === 'APPROVED' ? (
-            <Button title="Earnings" kind="plain" onPress={() => router.push('/earnings')} />
+            <>
+              <Button title="Earnings" kind="plain" onPress={() => router.push('/earnings')} />
+              <Button title="Your trips" kind="plain" onPress={() => router.push('/trips')} />
+            </>
           ) : null}
           <Button title="Edit profile" kind="plain" onPress={() => router.push('/profile')} />
           <Button

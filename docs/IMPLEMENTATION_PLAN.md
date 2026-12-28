@@ -436,7 +436,7 @@ Each phase ends with something you can demo. With more than one developer, mobil
 
 - [ ] Two-way ratings with averages updated in the same transaction
 - [ ] Notification list plus FCM push for key events (offer, assigned, arrived, completed, payment)
-- [ ] Ride history and receipts in both apps
+- [x] Ride history and receipts in both apps
 - [ ] Support tickets linked to rides
 - [ ] In-app chat with photos per booking (`chat_messages`), needed by Helper and Parcel (Q51)
 

@@ -5,6 +5,7 @@ import {
   errorMessage,
   Field,
   Hint,
+  RateRide,
   SosButton,
   useSession,
 } from '@taskerrr/mobile-shared';
@@ -183,6 +184,7 @@ export function TripSummary({ ride, onDone }: { ride: Ride; onDone: () => void }
               {Math.round((ride.actualDurationSeconds ?? 0) / 60)} min
             </Text>
           ) : null}
+          <RateRide rideId={ride.id} who="the customer" />
         </>
       ) : (
         <Text style={styles.sub}>{ride.cancellationReason ?? 'This ride was cancelled.'}</Text>

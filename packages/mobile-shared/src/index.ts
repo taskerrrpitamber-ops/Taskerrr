@@ -19,3 +19,11 @@ export {
   WalletScreen,
   type CheckoutOutcome,
 } from './payments.tsx';
+export {
+  historyKey,
+  myRatingKey,
+  RateRide,
+  ReceiptCard,
+  RideHistoryList,
+  when,
+} from './history.tsx';

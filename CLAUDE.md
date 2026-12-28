@@ -87,7 +87,10 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   audited), driver rating on the ride's driver card, ride history (`GET /rides`, `GET /drivers/me/trips`, keyset
   cursor, with the caller's own rating). Migration 0010. Customer averages are computed on read (D-080). Next:
   history/rating/receipt screens, then notifications + push, support tickets, chat.
-- Not committed yet: Phase 7 slice A (waiting for owner approval).
+- Phase 7 slice A committed and pushed (eacb502, CI green). Slice B done (2026-12-28, screens): shared star rating,
+  receipt card and paged history list (`packages/mobile-shared/src/history.tsx`); customer "Your rides" and receipt
+  (fare lines, payment, rating) and rating on the finished ride; driver "Your trips", trip detail and rating the
+  customer on the trip summary. Both apps bundle; not yet tried on phones.
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

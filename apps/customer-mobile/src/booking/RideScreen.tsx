@@ -4,6 +4,7 @@ import {
   ErrorText,
   errorMessage,
   Hint,
+  RateRide,
   Screen,
   SosButton,
   Title,
@@ -164,6 +165,7 @@ export function RideScreen() {
               ) : null}
             </View>
             <PaymentPanel ride={r} />
+            <RateRide rideId={r.id} who="your driver" />
             <Button title="Done" onPress={() => router.replace('/home')} />
           </>
         ) : null}

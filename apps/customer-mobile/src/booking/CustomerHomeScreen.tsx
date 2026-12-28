@@ -45,6 +45,7 @@ export function CustomerHomeScreen() {
         <Button title="Book a ride" onPress={() => router.push('/book')} />
       )}
       <Hint>Helpers, parcels and rentals are coming soon.</Hint>
+      <Button title="Your rides" kind="plain" onPress={() => router.push('/history')} />
       <Button title="Wallet" kind="plain" onPress={() => router.push('/wallet')} />
       <Button title="Saved places" kind="plain" onPress={() => router.push('/saved-places')} />
       <Button

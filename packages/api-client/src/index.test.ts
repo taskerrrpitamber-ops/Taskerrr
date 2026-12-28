@@ -80,3 +80,30 @@ describe('wallet and payout routes (Phase 6)', () => {
     expect(JSON.parse(String(topupInit.body))).toEqual({ amountPaise: 10_000 });
   });
 });
+
+describe('history and rating routes (Phase 7)', () => {
+  it('call the paths the backend mounts and escape the cursor', async () => {
+    const page = { items: [], nextCursor: null };
+    const { client, fetchImpl } = setup([
+      json(200, page),
+      json(200, page),
+      json(200, page),
+      json(200, { rating: null }),
+      json(201, { score: 5 }),
+    ]);
+    await client.rideHistory();
+    await client.rideHistory('a+b/c=');
+    await client.driverTrips('x');
+    await client.myRating('ride-1');
+    await client.rateRide('ride-1', 5);
+    const calls = fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      'GET http://api.test/api/v1/rides',
+      'GET http://api.test/api/v1/rides?cursor=a%2Bb%2Fc%3D',
+      'GET http://api.test/api/v1/drivers/me/trips?cursor=x',
+      'GET http://api.test/api/v1/rides/ride-1/rating',
+      'POST http://api.test/api/v1/rides/ride-1/rating',
+    ]);
+    expect(JSON.parse(String((calls[4] as [string, RequestInit])[1].body))).toEqual({ score: 5 });
+  });
+});
