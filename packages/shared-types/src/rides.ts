@@ -23,6 +23,8 @@ export interface RidePlace {
 /** What the customer sees about the assigned driver (APP_PERMISSIONS.md §6). */
 export interface AssignedDriver {
   firstName: string | null;
+  /** Average stars from customers (2 decimals); null until the first rating. */
+  rating: number | null;
   vehicle: {
     typeName: string;
     brand: string;

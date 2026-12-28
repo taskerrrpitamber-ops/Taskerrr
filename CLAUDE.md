@@ -81,7 +81,13 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   "Wallet" at booking, "pay for your last ride" when booking is blocked (Q21), driver "I collected cash" button
   and earnings screen (today, 7 days, cash kept, recent rides, payouts). Both apps bundle; live smoke of the wallet
   top-up through the real api-client passed; not yet tried on phones. Razorpay in the app waits on Q75/Q78.
-- Not committed yet: Phase 6 slice C (waiting for owner approval).
+- Phase 6 slice C committed and pushed (5129cde, CI green).
+- Phase 7 slice A done (2026-12-28, backend): two-way ratings (once per person per ride, completed rides only;
+  driver average updated in the same transaction under the driver row lock; admin hides abusive comments,
+  audited), driver rating on the ride's driver card, ride history (`GET /rides`, `GET /drivers/me/trips`, keyset
+  cursor, with the caller's own rating). Migration 0010. Customer averages are computed on read (D-080). Next:
+  history/rating/receipt screens, then notifications + push, support tickets, chat.
+- Not committed yet: Phase 7 slice A (waiting for owner approval).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

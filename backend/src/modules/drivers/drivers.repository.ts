@@ -444,3 +444,19 @@ export async function finishRideForDriver(db: Db, driverId: string): Promise<voi
     })
     .where(eq(drivers.id, driverId));
 }
+
+/** Stores the driver's rating summary, computed by the ratings module (which owns the ratings table, AI rule R-11). */
+export async function setDriverRating(
+  db: Db,
+  driverId: string,
+  summary: { average: number | null; count: number },
+): Promise<void> {
+  await db
+    .update(drivers)
+    .set({
+      averageRating: summary.average === null ? null : summary.average.toFixed(2),
+      ratingCount: summary.count,
+      updatedAt: sql`NOW()` as unknown as Date,
+    })
+    .where(eq(drivers.id, driverId));
+}

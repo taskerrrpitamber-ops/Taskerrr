@@ -252,3 +252,19 @@ export const payoutSchema = z.object({
   reference: z.string().trim().min(3).max(100),
 });
 export const payoutPreviewQuerySchema = z.object({ driverId: z.string().uuid() });
+
+// ---- Phase 7: ratings and ride history ----
+export const rateRideSchema = z.object({
+  score: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(300).optional(),
+});
+/** Keyset pagination: an opaque cursor from the previous page; at most 50 rows a page (loop rules B7). */
+export const historyQuerySchema = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export const hideRatingSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+export const adminRatingsQuerySchema = z.object({
+  revieweeId: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});

@@ -3,6 +3,7 @@ import {
   bookRideSchema,
   cancelRideSchema,
   driverCancelSchema,
+  historyQuerySchema,
   idempotencyKeySchema,
   verifyRideOtpSchema,
 } from '@taskerrr/validation';
@@ -11,6 +12,7 @@ import { idParam } from '../../shared/params.ts';
 import { authenticate, authorize, requireAuth } from '../auth/middleware.ts';
 import type { TokenService } from '../auth/tokens.ts';
 import type { DispatchService } from '../dispatch/dispatch.service.ts';
+import type { HistoryService } from './history.service.ts';
 import type { RidesService } from './rides.service.ts';
 import type { TripService } from './trip.service.ts';
 
@@ -102,5 +104,27 @@ export function driverOfferRoutes(dispatch: DispatchService, tokens: TokenServic
     res.status(204).end();
   });
 
+  return router;
+}
+
+/** Mounted on /rides before the main ride routes: GET /rides is the customer's own history. */
+export function rideHistoryRoutes(history: HistoryService, tokens: TokenService): Router {
+  const router = Router();
+  router.get('/', authenticate(tokens), authorize('ride:read_own'), async (req, res) => {
+    res.json(
+      await history.customerHistory(requireAuth(req).userId, historyQuerySchema.parse(req.query)),
+    );
+  });
+  return router;
+}
+
+/** Mounted on /drivers/me/trips: the trips this driver drove. */
+export function driverTripRoutes(history: HistoryService, tokens: TokenService): Router {
+  const router = Router();
+  router.get('/', authenticate(tokens), authorize('trip:drive'), async (req, res) => {
+    res.json(
+      await history.driverTrips(requireAuth(req).userId, historyQuerySchema.parse(req.query)),
+    );
+  });
   return router;
 }

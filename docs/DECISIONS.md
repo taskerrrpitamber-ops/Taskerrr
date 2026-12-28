@@ -87,3 +87,6 @@
 | D-077 | 2026-12-27 | WALLET rides are charged automatically after completion; a short balance leaves the ride unpaid (Q21 blocks the next booking) | Proposed | Q77 default |
 | D-078 | 2026-12-27 | A payout settles all of a driver's unsettled earnings at once; amount = net earnings − cash kept (can be negative: the driver owes Taskerrr); recorded by an admin with the bank reference and audited | Proposed | Q25 default |
 | D-079 | 2026-12-27 | If an online payment succeeds after the ride was already paid another way, it goes to NEEDS_REVIEW for a refund, never a second SUCCESS | Proposed | Phase 6 |
+| D-080 | 2026-12-28 | The driver's average rating is stored on `drivers` and updated in the rating transaction; a customer's rating is computed from `ratings` when needed (no new columns on `users` without owner approval) | Proposed | Plan §4.4 item 10 asks for columns on users: altering users is YELLOW |
+| D-081 | 2026-12-28 | Ratings are never edited or deleted; an admin can only hide an abusive comment (audited) and the score still counts | Proposed | APP_PERMISSIONS.md §5 |
+| D-082 | 2026-12-28 | Ride history uses keyset pagination (opaque cursor of exact request time + id), at most 50 a page | Proposed | Loop rules B7 |

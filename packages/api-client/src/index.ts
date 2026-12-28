@@ -18,7 +18,9 @@ import type {
   PresenceState,
   Quote,
   Ride,
+  RideHistoryPage,
   RidePayment,
+  RideRating,
   RideOffer,
   RideOtp,
   ReadyResponse,
@@ -259,6 +261,22 @@ export function createApiClient(options: ApiClientOptions) {
         method: 'POST',
       }),
     wallet: () => request<Wallet>('/me/wallet'),
+
+    // ---- Phase 7: history and ratings ----
+    rideHistory: (cursor?: string) =>
+      request<RideHistoryPage>(`/rides${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
+    driverTrips: (cursor?: string) =>
+      request<RideHistoryPage>(
+        `/drivers/me/trips${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+      ),
+    myRating: (rideId: string) =>
+      request<{ rating: RideRating | null }>(`/rides/${encodeURIComponent(rideId)}/rating`),
+    /** Not retried (no idempotency key): rating twice is refused by the server anyway (ALREADY_RATED). */
+    rateRide: (rideId: string, score: number, comment?: string) =>
+      request<RideRating>(`/rides/${encodeURIComponent(rideId)}/rating`, {
+        method: 'POST',
+        body: comment ? { score, comment } : { score },
+      }),
     topupWallet: (amountPaise: number, idempotencyKey: string) =>
       request<CheckoutOrder>('/me/wallet/topup', {
         method: 'POST',

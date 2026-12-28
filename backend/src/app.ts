@@ -28,9 +28,17 @@ import type { MapsProvider } from './modules/maps/maps.ts';
 import { quoteRoutes } from './modules/pricing/quotes.routes.ts';
 import { createQuotesService } from './modules/pricing/quotes.service.ts';
 import { createDispatchService, type DispatchEvents } from './modules/dispatch/dispatch.service.ts';
-import { driverOfferRoutes, rideRoutes } from './modules/rides/rides.routes.ts';
+import {
+  driverOfferRoutes,
+  driverTripRoutes,
+  rideHistoryRoutes,
+  rideRoutes,
+} from './modules/rides/rides.routes.ts';
 import { createRidesService } from './modules/rides/rides.service.ts';
 import { createTripService } from './modules/rides/trip.service.ts';
+import { createHistoryService } from './modules/rides/history.service.ts';
+import { createRatingsService } from './modules/ratings/ratings.service.ts';
+import { adminRatingRoutes, rideRatingRoutes } from './modules/ratings/ratings.routes.ts';
 import {
   adminSosRoutes,
   emergencyContactRoutes,
@@ -159,6 +167,9 @@ export function createApp({
   api.use('/admin/users', adminUserRoutes(pool, tokens));
 
   const drivers = createDriversService({ pool, storage });
+  const ratings = createRatingsService({ pool });
+  const history = createHistoryService({ pool, scoresOf: ratings.myScores });
+  api.use('/drivers/me/trips', driverTripRoutes(history, tokens));
   api.use('/drivers/me/offers', driverOfferRoutes(createDispatchService({ pool, events }), tokens));
   api.use('/drivers/me', presenceRoutes(createPresenceService({ pool, redis, publisher }), tokens));
   api.use('/drivers', driverRoutes(drivers, tokens));
@@ -187,6 +198,9 @@ export function createApp({
   api.use('/admin/wallets', adminWalletRoutes(wallets, tokens));
   if (gateway instanceof FakeGateway)
     api.use('/dev-payments', devPaymentRoutes(payments, gateway, tokens));
+  api.use('/rides', rideHistoryRoutes(history, tokens));
+  api.use('/rides', rideRatingRoutes(ratings, tokens));
+  api.use('/admin/ratings', adminRatingRoutes(ratings, tokens));
   api.use('/share', publicShareRoutes(safety, redis));
   api.use('/admin/sos', adminSosRoutes(safety, tokens));
   api.use(

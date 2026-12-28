@@ -32,6 +32,8 @@ type RideRowSql = {
   payment_method: PaymentMethod;
   search_round: number;
   driver_full_name: string | null;
+  driver_average_rating: string | null;
+  requested_at_us: string;
   vehicle_type_name: string | null;
   vehicle_brand: string | null;
   vehicle_model: string | null;
@@ -73,7 +75,8 @@ const SELECT_RIDE = sql`
          ST_X(r.drop_location::geometry) AS drop_lng, ST_Y(r.drop_location::geometry) AS drop_lat, r.drop_address,
          r.estimated_distance_m, r.estimated_duration_s, r.fare_breakdown, r.estimated_fare_paise, r.discount_paise,
          r.coupon_id, r.payment_method, r.search_round,
-         du.full_name AS driver_full_name, avt.name AS vehicle_type_name, v.brand AS vehicle_brand, v.model AS vehicle_model,
+         du.full_name AS driver_full_name, d.average_rating AS driver_average_rating,
+         (EXTRACT(EPOCH FROM r.requested_at) * 1000000)::bigint AS requested_at_us, avt.name AS vehicle_type_name, v.brand AS vehicle_brand, v.model AS vehicle_model,
          v.color AS vehicle_color, v.registration_number AS vehicle_registration,
          r.requested_at, r.accepted_at, r.cancelled_at, r.cancellation_reason,
          r.arrived_at, r.started_at, r.completed_at, r.final_fare_paise, r.final_fare_breakdown,
@@ -119,6 +122,7 @@ function toRecord(r: RideRowSql): RideRecord {
           ? {
               // APP_PERMISSIONS.md §6: first name only.
               firstName: r.driver_full_name?.split(' ')[0] ?? null,
+              rating: r.driver_average_rating === null ? null : Number(r.driver_average_rating),
               vehicle: {
                 typeName: r.vehicle_type_name ?? '',
                 brand: r.vehicle_brand ?? '',
@@ -136,6 +140,40 @@ function toRecord(r: RideRowSql): RideRecord {
       cancelledAt: iso(r.cancelled_at),
       cancellationReason: r.cancellation_reason,
     },
+  };
+}
+
+/** Keyset cursor: exact requested_at in microseconds + id, newest first (a JS Date would drop the microseconds). */
+export interface HistoryCursor {
+  requestedAtMicros: string;
+  id: string;
+}
+
+/**
+ * One page of rides, newest first, for a customer or a driver (indexes rides_customer_history_idx /
+ * rides_driver_history_idx). Returns one extra row to tell whether another page exists.
+ */
+export async function listRides(
+  db: Db,
+  owner: { customerId: string } | { driverId: string },
+  page: { before: HistoryCursor | null; limit: number },
+): Promise<{ rides: Ride[]; next: HistoryCursor | null }> {
+  const who =
+    'customerId' in owner
+      ? sql`r.customer_id = ${owner.customerId}`
+      : sql`r.driver_id = ${owner.driverId}`;
+  const before = page.before
+    ? sql`AND (r.requested_at, r.id) < (TIMESTAMPTZ 'epoch' + ${page.before.requestedAtMicros}::bigint * INTERVAL '1 microsecond', ${page.before.id}::uuid)`
+    : sql``;
+  const { rows } = await db.execute<RideRowSql>(sql`
+    ${SELECT_RIDE} WHERE ${who} ${before}
+    ORDER BY r.requested_at DESC, r.id DESC LIMIT ${page.limit + 1}`);
+  const more = rows.length > page.limit;
+  const shown = rows.slice(0, page.limit);
+  const last = shown.at(-1);
+  return {
+    rides: shown.map((row) => toRecord(row).ride),
+    next: more && last ? { requestedAtMicros: String(last.requested_at_us), id: last.id } : null,
   };
 }
 

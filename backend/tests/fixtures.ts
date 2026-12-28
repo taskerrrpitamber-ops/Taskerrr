@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import type { Quote, QuoteOption, Ride, Role } from '@taskerrr/shared-types';
+import { createDispatchService } from '../src/modules/dispatch/dispatch.service.ts';
 import { bearer, fakePhone, type TestApp } from './helpers.ts';
 
 // Fast fixtures for booking and dispatch tests. Generated fake data only (AI rule R-47).
@@ -139,4 +140,32 @@ export function goOnline(
     .post('/api/v1/drivers/me/online')
     .set(bearer(driver.token))
     .send({ vehicleId: driver.vehicleId, ...at });
+}
+
+type TestCustomer = Awaited<ReturnType<typeof makeCustomer>>;
+type TestDriver = Awaited<ReturnType<typeof makeApprovedDriver>>;
+
+/** Books a ride and drives it to COMPLETED through the real API. Pass a driver to reuse one (already online). */
+export async function completeRide(
+  t: TestApp,
+  opts: { c?: TestCustomer; d?: TestDriver; paymentMethod?: 'CASH' | 'UPI' | 'WALLET' } = {},
+) {
+  const api = () => request(t.app);
+  const c = opts.c ?? (await makeCustomer(t));
+  const { ride, res } = await bookRide(t, c.token, { paymentMethod: opts.paymentMethod ?? 'CASH' });
+  if (res.status !== 201) throw new Error(`booking failed: ${res.status}`);
+  const d = opts.d ?? (await makeApprovedDriver(t));
+  if (!opts.d) await goOnline(t, d, eastOfPickup(0.05)).expect(200);
+  const [offerId] = await createDispatchService({ pool: t.pool }).createOffersForRound(ride.id, 1, [
+    { driverId: d.driverId, pickupDistanceMeters: 50 },
+  ]);
+  const step = (path: string, body: object = {}) =>
+    api().post(path).set(bearer(d.token)).send(body);
+  await step(`/api/v1/drivers/me/offers/${offerId}/accept`).expect(200);
+  await step(`/api/v1/rides/${ride.id}/start-pickup`).expect(200);
+  await step(`/api/v1/rides/${ride.id}/arrived`).expect(200);
+  const { otp } = (await api().get(`/api/v1/rides/${ride.id}/otp`).set(bearer(c.token))).body;
+  await step(`/api/v1/rides/${ride.id}/verify-otp`, { otp }).expect(200);
+  const done = (await step(`/api/v1/rides/${ride.id}/complete`).expect(200)).body as Ride;
+  return { c, d, rideId: ride.id, ride: done };
 }

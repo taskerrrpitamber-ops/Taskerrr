@@ -320,3 +320,9 @@ Answer:
 **Q78 In-app Razorpay checkout.** Paying by UPI/card inside the app needs either Razorpay's React Native SDK (a new dependency that only works in a development build, see Q73) or a small Razorpay checkout web page opened from the app (no native dependency). Both need your approval for the new code or dependency.
 Default: decide when the Razorpay test keys arrive (Q75); until then the apps use the development test gateway and show "online payment is not switched on yet" for Razorpay.
 Answer:
+
+## P. From Phase 7 (2026-12-28)
+
+**Q79 Rating rules.** Can a rating be changed later, and is there a time limit to rate a ride?
+Default: a rating can't be changed, and there is no time limit.
+Answer:
