@@ -58,6 +58,8 @@ import {
 import { createPaymentsService } from './modules/payments/payments.service.ts';
 import { createWalletsService } from './modules/wallets/wallets.service.ts';
 import { adminWalletRoutes, walletRoutes } from './modules/wallets/wallets.routes.ts';
+import { notificationRoutes } from './modules/notifications/notifications.routes.ts';
+import type { NotificationsService } from './modules/notifications/notifications.service.ts';
 import { presenceRoutes } from './modules/presence/presence.routes.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import type { RealtimePublisher } from './realtime/publisher.ts';
@@ -77,6 +79,8 @@ export interface AppDeps {
   events?: DispatchEvents;
   publisher: RealtimePublisher;
   gateway: PaymentGateway;
+  /** Shared with the ride events, so offers, ride changes and payments notify through one service. */
+  notifications: NotificationsService;
   /** Customer website base URL for share-trip links. */
   webUrl?: string;
   /** Number of proxies in front of the API (for correct client IPs in rate limits). */
@@ -107,6 +111,7 @@ export function createApp({
   events = {},
   publisher,
   gateway,
+  notifications,
   webUrl = 'http://localhost:3000',
   trustProxy = 0,
 }: AppDeps): Express {
@@ -186,9 +191,15 @@ export function createApp({
     webUrl,
     log: (m, d) => logger.warn(d, m),
   });
+  api.use('/me/notifications', notificationRoutes(notifications, tokens));
   api.use('/me/emergency-contacts', emergencyContactRoutes(safety, tokens));
   api.use('/rides', rideSafetyRoutes(safety, tokens));
-  const payments = createPaymentsService({ pool, gateway, publisher });
+  const payments = createPaymentsService({
+    pool,
+    gateway,
+    publisher,
+    onRidePaid: (p) => notifications.paymentReceived(p),
+  });
   api.use('/rides', ridePaymentRoutes(payments, tokens));
   api.use('/payments', paymentRoutes(payments, gateway, tokens));
   api.use('/drivers/me/earnings', earningsRoutes(payments, tokens));

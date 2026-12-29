@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Gender, SavedLocation } from '@taskerrr/shared-types';
 import type { Db } from '../../db/client.ts';
 import { latOf, lngOf, pointSql } from '../../db/geo.ts';
@@ -214,4 +214,21 @@ export async function removeDevice(db: Db, userId: string, fcmToken: string): Pr
   await db
     .delete(userDevices)
     .where(and(eq(userDevices.userId, userId), eq(userDevices.fcmToken, fcmToken)));
+}
+
+/** Push tokens of one person's phones for one app (the notifications module sends to these). */
+export async function pushTokensOf(db: Db, userId: string, app: string): Promise<string[]> {
+  const rows = await db
+    .select({ token: userDevices.fcmToken })
+    .from(userDevices)
+    .where(and(eq(userDevices.userId, userId), eq(userDevices.app, app)));
+  return rows.map((r) => r.token);
+}
+
+/** Tokens the push provider reported as no longer registered (app removed, token rotated). */
+export async function forgetPushTokens(db: Db, userId: string, tokens: string[]): Promise<void> {
+  if (tokens.length === 0) return;
+  await db
+    .delete(userDevices)
+    .where(and(eq(userDevices.userId, userId), inArray(userDevices.fcmToken, tokens)));
 }

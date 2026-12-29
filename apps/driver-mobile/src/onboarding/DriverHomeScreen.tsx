@@ -9,6 +9,7 @@ import {
   Screen,
   Title,
   useSession,
+  useUnreadNotifications,
 } from '@taskerrr/mobile-shared';
 import {
   REQUIRED_DRIVER_DOCUMENTS,
@@ -108,6 +109,7 @@ function DocumentRow({
 export function DriverHomeScreen() {
   const { authed, logout } = useSession();
   const queryClient = useQueryClient();
+  const unread = useUnreadNotifications('DRIVER');
   const profile = useQuery({
     queryKey: DRIVER_ME_KEY,
     queryFn: async () => {
@@ -188,6 +190,11 @@ export function DriverHomeScreen() {
             <>
               <Button title="Earnings" kind="plain" onPress={() => router.push('/earnings')} />
               <Button title="Your trips" kind="plain" onPress={() => router.push('/trips')} />
+              <Button
+                title={unread > 0 ? `Notifications (${unread})` : 'Notifications'}
+                kind="plain"
+                onPress={() => router.push('/notifications')}
+              />
             </>
           ) : null}
           <Button title="Edit profile" kind="plain" onPress={() => router.push('/profile')} />

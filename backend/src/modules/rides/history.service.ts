@@ -1,24 +1,10 @@
 import type { Pool } from 'pg';
 import type { RideHistoryPage } from '@taskerrr/shared-types';
 import { dbOf } from '../../db/client.ts';
+import { decodeCursor, encodeCursor } from '../../shared/cursor.ts';
 import { AppError } from '../../shared/errors.ts';
 import { findDriverForDispatch } from '../drivers/drivers.repository.ts';
-import { listRides, type HistoryCursor } from './rides.repository.ts';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** The cursor is opaque to clients: base64url of "<microseconds>|<ride id>". */
-export function encodeCursor(c: HistoryCursor): string {
-  return Buffer.from(`${c.requestedAtMicros}|${c.id}`).toString('base64url');
-}
-
-export function decodeCursor(cursor: string | undefined): HistoryCursor | null {
-  if (cursor === undefined) return null;
-  const [micros, id] = Buffer.from(cursor, 'base64url').toString('utf8').split('|');
-  if (!micros || !/^\d{1,19}$/.test(micros) || !id || !UUID.test(id))
-    throw new AppError('VALIDATION_FAILED', 'Invalid cursor');
-  return { requestedAtMicros: micros, id };
-}
+import { listRides } from './rides.repository.ts';
 
 /**
  * Ride history (APP_PERMISSIONS.md §5): customers see their own rides, drivers the trips they drove.
@@ -36,8 +22,9 @@ export function createHistoryService(deps: {
     owner: { customerId: string } | { driverId: string },
     query: { cursor?: string | undefined; limit: number },
   ): Promise<RideHistoryPage> {
+    const at = decodeCursor(query.cursor);
     const { rides, next } = await listRides(db, owner, {
-      before: decodeCursor(query.cursor),
+      before: at && { requestedAtMicros: at.micros, id: at.id },
       limit: query.limit,
     });
     const scores = await scoresOf(
@@ -46,7 +33,7 @@ export function createHistoryService(deps: {
     );
     return {
       items: rides.map((ride) => ({ ...ride, myRating: scores.get(ride.id) ?? null })),
-      nextCursor: next ? encodeCursor(next) : null,
+      nextCursor: next ? encodeCursor({ micros: next.requestedAtMicros, id: next.id }) : null,
     };
   }
 

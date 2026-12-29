@@ -11,6 +11,8 @@ import { createRedis } from '../src/config/redis.ts';
 import { MemorySmsProvider } from '../src/modules/auth/sms.ts';
 import { createTokenService } from '../src/modules/auth/tokens.ts';
 import { FakeMapsProvider } from '../src/modules/maps/maps.ts';
+import { createNotificationsService } from '../src/modules/notifications/notifications.service.ts';
+import { MemoryPushProvider } from '../src/modules/notifications/push.ts';
 import { LocalStorageProvider } from '../src/modules/storage/storage.ts';
 import { createRealtimePublisher } from '../src/realtime/publisher.ts';
 import { FakeGateway } from '../src/modules/payments/gateway.ts';
@@ -61,8 +63,17 @@ export function makeTestApp(options: { events?: boolean } = {}) {
     fireRoundTimeoutNow: async (rideId, round, cycle) =>
       void scheduled.push(`fire:${rideId}:${round}:${cycle}`),
   };
+  const push = new MemoryPushProvider();
+  const notifications = createNotificationsService({ pool, push });
   const events = options.events
-    ? createRideEvents({ pool, redis, publisher, scheduler, getDispatcher: () => null })
+    ? createRideEvents({
+        pool,
+        redis,
+        publisher,
+        scheduler,
+        getDispatcher: () => null,
+        notifications,
+      })
     : {};
   const gateway = new FakeGateway('test-fake-gateway-secret-0123456789', redis);
   const app = createApp({
@@ -77,6 +88,7 @@ export function makeTestApp(options: { events?: boolean } = {}) {
     publisher,
     events,
     gateway,
+    notifications,
   });
   return {
     app,
@@ -89,6 +101,9 @@ export function makeTestApp(options: { events?: boolean } = {}) {
     publisher,
     scheduled,
     gateway,
+    push,
+    notifications,
+    events,
     close: async () => {
       await pool.end();
       redis.disconnect();

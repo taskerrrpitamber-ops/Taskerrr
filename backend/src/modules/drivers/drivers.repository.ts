@@ -460,3 +460,12 @@ export async function setDriverRating(
     })
     .where(eq(drivers.id, driverId));
 }
+
+/** The account behind a driver profile (offers address drivers by driver id; notifications go to users). */
+export async function userIdOfDriver(db: Db, driverId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ userId: drivers.userId })
+    .from(drivers)
+    .where(eq(drivers.id, driverId));
+  return row?.userId ?? null;
+}

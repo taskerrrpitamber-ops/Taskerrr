@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import type {
   CheckoutOrder,
   DriverEarnings,
+  PaymentMethod,
   PaymentStatus,
   Payout,
   PayoutPreview,
@@ -24,7 +25,7 @@ type PaymentRow = {
   id: string;
   ride_id: string | null;
   amount_paise: string;
-  payment_method: string;
+  payment_method: PaymentMethod;
   payment_status: PaymentStatus;
   gateway_order_id: string | null;
   paid_at: Date | null;
@@ -57,8 +58,16 @@ export function createPaymentsService(deps: {
   pool: Pool;
   gateway: PaymentGateway;
   publisher: RealtimePublisher;
+  /** After commit, once a ride payment is SUCCESS (in-app notification + push, Phase 7). */
+  onRidePaid?: (p: {
+    paymentId: string;
+    rideId: string;
+    customerId: string;
+    amountPaise: number;
+    method: PaymentMethod;
+  }) => Promise<unknown>;
 }) {
-  const { pool, gateway, publisher } = deps;
+  const { pool, gateway, publisher, onRidePaid } = deps;
   const db = dbOf(pool);
 
   async function paymentOfRide(rideId: string): Promise<PaymentRow | undefined> {
@@ -76,6 +85,17 @@ export function createPaymentsService(deps: {
     await publisher.publish(`user:${record.customerId}`, 'payment:updated', { rideId, status });
     if (record.driverId)
       await publisher.publish(`driver:${record.driverId}`, 'payment:updated', { rideId, status });
+    if (status !== 'SUCCESS' || !onRidePaid) return;
+    // Read the stored outcome: a gateway "paid" can still end in NEEDS_REVIEW (amount mismatch, paid twice).
+    const p = await paymentOfRide(rideId);
+    if (p?.payment_status === 'SUCCESS')
+      await onRidePaid({
+        paymentId: p.id,
+        rideId,
+        customerId: record.customerId,
+        amountPaise: Number(p.amount_paise),
+        method: p.payment_method,
+      }).catch(() => undefined);
   }
 
   /** The one place a gateway result is applied: conditional on PENDING, amount checked (no double effects, B5). */

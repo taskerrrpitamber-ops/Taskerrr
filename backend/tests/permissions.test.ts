@@ -67,6 +67,10 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
     for (const role of ['CUSTOMER', 'DRIVER', 'ADMIN'] as const)
       expect(rolesGrant([role], 'wallet:manage_own')).toBe(true);
   });
+  it('lets everyone read and mark their own notifications (§10)', () => {
+    for (const role of ['CUSTOMER', 'DRIVER', 'ADMIN'] as const)
+      expect(rolesGrant([role], 'notification:read_own')).toBe(true);
+  });
 });
 
 describe('admin user lookup', () => {

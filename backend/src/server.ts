@@ -13,6 +13,8 @@ import { createDispatcher, type Dispatcher } from './modules/dispatch/dispatcher
 import { findDriverForDispatch } from './modules/drivers/drivers.repository.ts';
 import { CachedMapsProvider, FakeMapsProvider } from './modules/maps/maps.ts';
 import { createGateway } from './modules/payments/gateway.ts';
+import { createNotificationsService } from './modules/notifications/notifications.service.ts';
+import { createPushProvider } from './modules/notifications/push.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
 import { LocalStorageProvider } from './modules/storage/storage.ts';
 import { createRealtimePublisher } from './realtime/publisher.ts';
@@ -44,12 +46,18 @@ const publisher = createRealtimePublisher(redis);
 const dispatchQueue = createQueue(DISPATCH_QUEUE, queueConnection);
 const scheduler = createBullScheduler(dispatchQueue);
 let dispatcher: Dispatcher | null = null;
+const notifications = createNotificationsService({
+  pool,
+  push: createPushProvider(env.PUSH_PROVIDER),
+  log,
+});
 const events = createRideEvents({
   pool,
   redis,
   publisher,
   scheduler,
   getDispatcher: () => dispatcher,
+  notifications,
   log,
 });
 dispatcher = createDispatcher({
@@ -73,6 +81,7 @@ const app = createApp({
   events,
   publisher,
   gateway: createGateway(env, redis),
+  notifications,
   webUrl: env.PUBLIC_WEB_URL,
   trustProxy: env.TRUST_PROXY,
 });

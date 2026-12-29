@@ -9,6 +9,8 @@ const baseSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   /** `console` prints login OTPs to stdout and is refused outside development (AI rule R-49). */
   SMS_PROVIDER: z.enum(['console', 'memory']).default('console'),
+  /** `console` prints push titles instead of sending them (dev); `memory` is for tests. Real push waits on Q80. */
+  PUSH_PROVIDER: z.enum(['console', 'memory']).default('console'),
   /** `local` keeps files on this machine; dev and test only. Real S3 arrives with owner approval. */
   STORAGE_PROVIDER: z.enum(['local']).default('local'),
   LOCAL_STORAGE_DIR: z.string().default('.uploads'),
@@ -73,6 +75,20 @@ const envSchema = baseSchema.superRefine((env, ctx) => {
       code: 'custom',
       path: ['STORAGE_PROVIDER'],
       message: 'local storage is not allowed in production',
+    });
+  }
+  if (env.PUSH_PROVIDER === 'console' && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PUSH_PROVIDER'],
+      message: 'console push sends nothing and is not allowed in production',
+    });
+  }
+  if (env.PUSH_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PUSH_PROVIDER'],
+      message: 'memory push is only allowed in tests',
     });
   }
   if (env.SMS_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {

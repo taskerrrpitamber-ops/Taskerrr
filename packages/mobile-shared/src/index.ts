@@ -27,3 +27,4 @@ export {
   RideHistoryList,
   when,
 } from './history.tsx';
+export { notificationsKey, NotificationsList, useUnreadNotifications } from './notifications.tsx';

@@ -6,6 +6,7 @@ import {
   Title,
   useRealtime,
   useSession,
+  useUnreadNotifications,
 } from '@taskerrr/mobile-shared';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -17,6 +18,7 @@ export const ACTIVE_RIDE_KEY = ['active-ride'];
 export function CustomerHomeScreen() {
   const { user, authed, logout } = useSession();
   const { resyncTick } = useRealtime();
+  const unread = useUnreadNotifications('CUSTOMER');
   const active = useQuery({
     queryKey: ACTIVE_RIDE_KEY,
     queryFn: () => authed((api) => api.activeRide()),
@@ -45,6 +47,11 @@ export function CustomerHomeScreen() {
         <Button title="Book a ride" onPress={() => router.push('/book')} />
       )}
       <Hint>Helpers, parcels and rentals are coming soon.</Hint>
+      <Button
+        title={unread > 0 ? `Notifications (${unread})` : 'Notifications'}
+        kind="plain"
+        onPress={() => router.push('/notifications')}
+      />
       <Button title="Your rides" kind="plain" onPress={() => router.push('/history')} />
       <Button title="Wallet" kind="plain" onPress={() => router.push('/wallet')} />
       <Button title="Saved places" kind="plain" onPress={() => router.push('/saved-places')} />

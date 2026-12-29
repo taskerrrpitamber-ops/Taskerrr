@@ -23,6 +23,7 @@ const EVERYONE = [
   'ride:sos',
   'wallet:manage_own',
   'ride:rate',
+  'notification:read_own',
 ] as const;
 /** Phase 4 (APP_PERMISSIONS.md §5): every user is a CUSTOMER; booking and cancelling are customer actions. */
 const CUSTOMER_ONLY = [

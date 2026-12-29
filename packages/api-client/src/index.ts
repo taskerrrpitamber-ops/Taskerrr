@@ -13,6 +13,8 @@ import type {
   OtpRequestResponse,
   LocationAck,
   LocationUpdate,
+  NotificationApp,
+  NotificationPage,
   PaymentMethod,
   Payout,
   PresenceState,
@@ -276,6 +278,16 @@ export function createApiClient(options: ApiClientOptions) {
       request<RideRating>(`/rides/${encodeURIComponent(rideId)}/rating`, {
         method: 'POST',
         body: comment ? { score, comment } : { score },
+      }),
+    notifications: (app: NotificationApp, cursor?: string) =>
+      request<NotificationPage>(
+        `/me/notifications?app=${app}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+      ),
+    /** Leave `ids` out to mark all of that app's notifications read. Safe to repeat. */
+    markNotificationsRead: (app: NotificationApp, ids?: string[]) =>
+      request<{ unreadCount: number }>('/me/notifications/read', {
+        method: 'POST',
+        body: ids ? { app, ids } : { app },
       }),
     topupWallet: (amountPaise: number, idempotencyKey: string) =>
       request<CheckoutOrder>('/me/wallet/topup', {

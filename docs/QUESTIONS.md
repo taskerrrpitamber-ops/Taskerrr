@@ -326,3 +326,7 @@ Answer:
 **Q79 Rating rules.** Can a rating be changed later, and is there a time limit to rate a ride?
 Default: a rating can't be changed, and there is no time limit.
 Answer:
+
+**Q80 Push notifications on phones.** The backend now stores and sends notifications, but phones only get a real push once two things are set up: (1) a push service, either Firebase Cloud Messaging (needs a Firebase project and its service-account key in `.env`) or Expo's push service (works with the Expo account from Q73, no extra key at the start), and (2) the `expo-notifications` library in both apps (a new dependency) plus a development build. Which one should we use?
+Default: until you answer, push uses a stand-in that prints the title on the developer's computer (never sends), and the apps show the in-app list only. My suggestion: Expo's push service first (fewer keys, same Expo account), with FCM possible later behind the same interface.
+Answer:

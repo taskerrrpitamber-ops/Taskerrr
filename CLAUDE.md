@@ -91,6 +91,11 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   receipt card and paged history list (`packages/mobile-shared/src/history.tsx`); customer "Your rides" and receipt
   (fare lines, payment, rating) and rating on the finished ride; driver "Your trips", trip detail and rating the
   customer on the trip summary. Both apps bundle; not yet tried on phones.
+- Phase 7 slice B committed and pushed (ed1a0b2). Slice C done (2026-12-28): notifications (migration 0011; one row
+  per key event: offer, driver assigned, driver arrived, ride completed, payment received; per app; only the read
+  flag changes), push behind `PushProvider` (console in dev, memory in tests; real provider waits on Q80, so
+  `PUSH_PROVIDER` is `console` for now), `GET /me/notifications`, `POST /me/notifications/read`, and a Notifications
+  screen with an unread count in both apps. Both apps bundle; not yet tried on phones.
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

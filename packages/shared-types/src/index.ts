@@ -11,3 +11,4 @@ export * from './presence.ts';
 export * from './safety.ts';
 export * from './payments.ts';
 export * from './ratings.ts';
+export * from './notifications.ts';

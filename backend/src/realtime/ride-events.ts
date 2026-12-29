@@ -5,6 +5,7 @@ import { LIMITS } from '../config/limits.ts';
 import { dbOf } from '../db/client.ts';
 import type { DispatchEvents } from '../modules/dispatch/dispatch.service.ts';
 import type { DispatchScheduler, Dispatcher } from '../modules/dispatch/dispatcher.ts';
+import type { NotificationsService } from '../modules/notifications/notifications.service.ts';
 import { pendingOffersForDriver } from '../modules/dispatch/offers.repository.ts';
 import { activeRideKey, offerKey, statusKey } from '../modules/presence/keys.ts';
 import type { RealtimePublisher } from './publisher.ts';
@@ -19,6 +20,8 @@ export function createRideEvents(deps: {
   publisher: RealtimePublisher;
   scheduler: DispatchScheduler;
   getDispatcher: () => Dispatcher | null;
+  /** In-app notification + push for the key events (Phase 7); left out, nothing is notified. */
+  notifications?: NotificationsService;
   offerTtlSec?: number;
   log?: (msg: string, data: Record<string, unknown>) => void;
 }): DispatchEvents {
@@ -28,6 +31,7 @@ export function createRideEvents(deps: {
     publisher,
     scheduler,
     getDispatcher,
+    notifications,
     offerTtlSec = LIMITS.dispatch.offerTtlSec,
     log = () => {},
   } = deps;
@@ -40,7 +44,9 @@ export function createRideEvents(deps: {
     rideSearching: (rideId, cycle = 0) =>
       safely('start dispatch', () => scheduler.startRound(rideId, 1, cycle)),
 
-    rideChanged: ({ ride, customerId, driverId, previousDriverId }) =>
+    rideChanged: ({ ride, customerId, driverId, previousDriverId }) => {
+      if (notifications)
+        safely('ride notification', () => notifications.rideChanged(ride, customerId));
       safely('ride changed', async () => {
         await publisher.publish(`user:${customerId}`, 'ride:status', ride);
         for (const d of new Set(
@@ -71,14 +77,18 @@ export function createRideEvents(deps: {
             await redis.multi().set(statusKey(d), 'AVAILABLE', 'XX').del(activeRideKey(d)).exec();
           }
         }
-      }),
+      });
+    },
 
     offersCreated: (rideId, driverIds) =>
       safely('offers created', async () => {
         for (const d of driverIds) {
           await redis.set(offerKey(d), rideId, 'EX', offerTtlSec);
           const offer = (await pendingOffersForDriver(db, d)).find((o) => o.rideId === rideId);
-          if (offer) await publisher.publish(`driver:${d}`, 'ride:offer', offer);
+          if (!offer) continue;
+          await publisher.publish(`driver:${d}`, 'ride:offer', offer);
+          if (notifications)
+            safely('offer notification', () => notifications.offerCreated(d, offer));
         }
       }),
 

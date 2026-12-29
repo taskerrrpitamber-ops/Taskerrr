@@ -107,3 +107,28 @@ describe('history and rating routes (Phase 7)', () => {
     expect(JSON.parse(String((calls[4] as [string, RequestInit])[1].body))).toEqual({ score: 5 });
   });
 });
+
+describe('notification routes (Phase 7)', () => {
+  it('call the paths the backend mounts, per app', async () => {
+    const page = { items: [], nextCursor: null, unreadCount: 0 };
+    const { client, fetchImpl } = setup([
+      json(200, page),
+      json(200, page),
+      json(200, { unreadCount: 0 }),
+      json(200, { unreadCount: 0 }),
+    ]);
+    await client.notifications('CUSTOMER');
+    await client.notifications('DRIVER', 'a+b=');
+    await client.markNotificationsRead('DRIVER', ['n-1']);
+    await client.markNotificationsRead('CUSTOMER');
+    const calls = fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      'GET http://api.test/api/v1/me/notifications?app=CUSTOMER',
+      'GET http://api.test/api/v1/me/notifications?app=DRIVER&cursor=a%2Bb%3D',
+      'POST http://api.test/api/v1/me/notifications/read',
+      'POST http://api.test/api/v1/me/notifications/read',
+    ]);
+    const bodies = calls.slice(2).map(([, init]) => JSON.parse(String(init.body)));
+    expect(bodies).toEqual([{ app: 'DRIVER', ids: ['n-1'] }, { app: 'CUSTOMER' }]);
+  });
+});

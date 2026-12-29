@@ -8,6 +8,8 @@ import { createDispatchService } from '../modules/dispatch/dispatch.service.ts';
 import { createDispatcher, type Dispatcher } from '../modules/dispatch/dispatcher.ts';
 import { createGateway } from '../modules/payments/gateway.ts';
 import { createPaymentsService } from '../modules/payments/payments.service.ts';
+import { createNotificationsService } from '../modules/notifications/notifications.service.ts';
+import { createPushProvider } from '../modules/notifications/push.ts';
 import { createPresenceService } from '../modules/presence/presence.service.ts';
 import { createRealtimePublisher } from '../realtime/publisher.ts';
 import { createRideEvents } from '../realtime/ride-events.ts';
@@ -29,12 +31,18 @@ const publisher = createRealtimePublisher(redis);
 const dispatchQueue = createQueue(DISPATCH_QUEUE, connection);
 const scheduler = createBullScheduler(dispatchQueue);
 let dispatcher: Dispatcher | null = null;
+const notifications = createNotificationsService({
+  pool,
+  push: createPushProvider(env.PUSH_PROVIDER),
+  log,
+});
 const events = createRideEvents({
   pool,
   redis,
   publisher,
   scheduler,
   getDispatcher: () => dispatcher,
+  notifications,
   log,
 });
 dispatcher = createDispatcher({
@@ -69,7 +77,12 @@ await maintenance.upsertJobScheduler(
   { every: 60_000 },
   { name: 'payment-reconcile' },
 );
-const payments = createPaymentsService({ pool, gateway: createGateway(env, redis), publisher });
+const payments = createPaymentsService({
+  pool,
+  gateway: createGateway(env, redis),
+  publisher,
+  onRidePaid: (p) => notifications.paymentReceived(p),
+});
 const presence = createPresenceService({ pool, redis, publisher });
 
 const maintenanceWorker = new Worker(

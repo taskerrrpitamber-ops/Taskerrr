@@ -5,6 +5,7 @@ import {
   DOCUMENT_TYPES,
   GENDERS,
   MAX_UPLOAD_BYTES,
+  NOTIFICATION_APPS,
   REVIEW_DECISIONS,
   UPLOAD_CONTENT_TYPES,
 } from '@taskerrr/shared-types';
@@ -267,4 +268,14 @@ export const hideRatingSchema = z.object({ reason: z.string().trim().min(3).max(
 export const adminRatingsQuerySchema = z.object({
   revieweeId: z.string().uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+/** Phase 7 notifications: each app lists its own (one phone can use both apps). */
+export const notificationsQuerySchema = historyQuerySchema.extend({
+  app: z.enum(NOTIFICATION_APPS).default('CUSTOMER'),
+});
+/** Mark these as read, or every notification of that app when `ids` is left out. */
+export const markNotificationsReadSchema = z.object({
+  app: z.enum(NOTIFICATION_APPS).default('CUSTOMER'),
+  ids: z.array(z.string().uuid()).min(1).max(100).optional(),
 });
