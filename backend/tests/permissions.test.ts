@@ -77,6 +77,12 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
     expect(rolesGrant(['CUSTOMER', 'DRIVER'], 'support:manage_any')).toBe(false);
     expect(rolesGrant(['ADMIN'], 'support:manage_any')).toBe(true);
   });
+  it('lets customers and drivers chat on their own bookings and only admins moderate (§12.6)', () => {
+    for (const role of ['CUSTOMER', 'DRIVER'] as const)
+      expect(rolesGrant([role], 'ride:chat')).toBe(true);
+    expect(rolesGrant(['CUSTOMER', 'DRIVER'], 'chat:moderate')).toBe(false);
+    expect(rolesGrant(['ADMIN'], 'chat:moderate')).toBe(true);
+  });
 });
 
 describe('admin user lookup', () => {

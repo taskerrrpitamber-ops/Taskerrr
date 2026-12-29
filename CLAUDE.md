@@ -101,6 +101,11 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   lock, 200 messages a thread, Q81), `/support/tickets` for everyone (blocked users too), `/admin/support/tickets`
   (queue, reply, assign, status; audited), Help screens in both apps with "Get help with this ride/trip". Admin
   dashboard screens for support come in Phase 13. Both apps bundle; not yet tried on phones.
+- Phase 7 slice D committed and pushed (89840ca, CI green). Slice E done (2026-12-29): in-app chat (migration 0013;
+  conversation = ride + driver; text and photos through signed uploads while the ride is active, read-only 24 h
+  after it ends; 20 a minute, 500 a conversation, Q82; `chat:message` socket nudge; admin read audited and
+  removal as an append-only row). Chat screen in both apps; the driver app sends photos, the customer app is text
+  only until `expo-image-picker` is approved for it. Both apps bundle; not yet tried on phones.
 - Questions PDF (2026-12-29, owner asked): every question whose default the code already follows has a
   "Using the default since" line in docs/QUESTIONS.md; after any change there, regenerate the PDF with
   `python docs/exports/tools/questions_pdf.py docs/QUESTIONS.md docs/exports/QUESTIONS.pdf` (needs reportlab).

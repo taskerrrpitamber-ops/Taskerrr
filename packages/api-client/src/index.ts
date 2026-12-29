@@ -2,6 +2,10 @@ import type {
   ApiErrorBody,
   AuthTokens,
   AuthUser,
+  ChatMessage,
+  ChatPhotoContentType,
+  ChatPhotoUpload,
+  ChatThread,
   CheckoutOrder,
   DocumentType,
   DriverEarnings,
@@ -292,6 +296,21 @@ export function createApiClient(options: ApiClientOptions) {
       request<{ unreadCount: number }>('/me/notifications/read', {
         method: 'POST',
         body: ids ? { app, ids } : { app },
+      }),
+    rideChat: (rideId: string) => request<ChatThread>(`/rides/${encodeURIComponent(rideId)}/chat`),
+    chatPhotoUploadUrl: (
+      rideId: string,
+      input: { contentType: ChatPhotoContentType; sizeBytes: number },
+    ) =>
+      request<ChatPhotoUpload>(`/rides/${encodeURIComponent(rideId)}/chat/photo-upload-url`, {
+        method: 'POST',
+        body: input,
+      }),
+    /** Not retried: a repeat would send the text twice (a repeated photo is refused by the server). */
+    sendChatMessage: (rideId: string, input: { body?: string; photoKey?: string }) =>
+      request<ChatMessage>(`/rides/${encodeURIComponent(rideId)}/chat/messages`, {
+        method: 'POST',
+        body: input,
       }),
     supportTickets: (cursor?: string) =>
       request<SupportTicketPage>(

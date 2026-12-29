@@ -221,6 +221,7 @@ Default: no. Helper bookings carry only goods; "drive me around and wait" is a R
 **Answer (2026-12-24):** Both. A helper can carry goods, and can also carry the customer. Design: [V1_SERVICES.md](V1_SERVICES.md) §1.5; details in Q64.
 
 **Q51 In-app chat.** Default: chat with photos for Helper and Parcel bookings; also for rides, instead of sharing phone numbers.
+**Using the default since** Phase 7. Chat with photos is built for rides (customer app: text only until the photo picker is approved); Helper and Parcel will use the same chat.
 Answer:
 
 **Q52 Extra helper verification.** Default: a police verification certificate in addition to the driver documents, because helpers handle customers' goods.
@@ -373,4 +374,9 @@ Answer:
 **Q81 Support ticket rules.** Each person can have at most 5 unresolved help requests at a time, and one conversation holds at most 200 messages. When support replies to a new request it moves to "in progress". A resolved request is closed: the person opens a new one (an admin can reopen it). OK?
 Default: yes, as written.
 **Using the default since** Phase 7. These limits and rules are in the support module (backend/src/config/limits.ts).
+Answer:
+
+**Q82 Chat limits I picked.** Messages up to 1,000 characters, photos up to 5 MB (JPEG or PNG), at most 20 messages a minute per person, and at most 500 messages in one conversation. If a driver cancels and another accepts, the customer starts a new conversation with the new driver (neither driver sees the other's messages). OK?
+Default: yes, as written.
+**Using the default since** Phase 7. These numbers are in backend/src/config/limits.ts and the chat module.
 Answer:

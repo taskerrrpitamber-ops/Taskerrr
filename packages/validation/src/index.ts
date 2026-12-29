@@ -1,9 +1,11 @@
 import {
   APP_KINDS,
+  CHAT_PHOTO_CONTENT_TYPES,
   BOOKABLE_PAYMENT_METHODS,
   DEVICE_PLATFORMS,
   DOCUMENT_TYPES,
   GENDERS,
+  MAX_CHAT_PHOTO_BYTES,
   MAX_UPLOAD_BYTES,
   NOTIFICATION_APPS,
   REVIEW_DECISIONS,
@@ -295,3 +297,18 @@ export const adminTicketsQuerySchema = historyQuerySchema.extend({
 });
 /** Leave `adminId` out to take the ticket yourself. */
 export const assignTicketSchema = z.object({ adminId: z.string().uuid().optional() });
+
+/** Phase 7 chat (APP_PERMISSIONS.md §12.6). A message has text, a photo, or both. */
+export const chatMessageSchema = z
+  .object({
+    body: z.string().trim().min(1).max(1000).optional(),
+    photoKey: z.string().max(200).optional(),
+  })
+  .refine((m) => m.body !== undefined || m.photoKey !== undefined, {
+    message: 'Write a message or add a photo',
+  });
+export const chatPhotoUploadSchema = z.object({
+  contentType: z.enum(CHAT_PHOTO_CONTENT_TYPES),
+  sizeBytes: z.number().int().min(1).max(MAX_CHAT_PHOTO_BYTES),
+});
+export const hideChatMessageSchema = z.object({ reason: z.string().trim().min(3).max(200) });

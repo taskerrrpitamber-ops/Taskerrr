@@ -143,6 +143,11 @@ export function RideScreen() {
               <SosButton rideId={r.id} />
               <Button title="Share trip" kind="plain" busy={busy} onPress={() => void share()} />
             </View>
+            <Button
+              title="Chat with your driver"
+              kind="plain"
+              onPress={() => router.push({ pathname: '/chat', params: { rideId: r.id } })}
+            />
           </>
         ) : null}
 

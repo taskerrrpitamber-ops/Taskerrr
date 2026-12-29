@@ -58,6 +58,13 @@ export function ReceiptScreen() {
             <RateRide rideId={r.id} who="your driver" />
           </>
         ) : null}
+        {r.driver && isTerminalRideStatus(r.status) ? (
+          <Button
+            title="View chat"
+            kind="plain"
+            onPress={() => router.push({ pathname: '/chat', params: { rideId: r.id } })}
+          />
+        ) : null}
         <Button
           title="Get help with this ride"
           kind="plain"

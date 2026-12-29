@@ -94,6 +94,12 @@ export const LIMITS = {
   },
   /** Support tickets (Q81: numbers are my picks). Caps keep one person from flooding the queue or a thread. */
   support: { maxOpenTicketsPerUser: 5, maxMessagesPerTicket: 200 },
+  /** In-app chat (APP_PERMISSIONS.md §12.6: readable 24 h after the booking ends; Q82: the other numbers are my picks). */
+  chat: {
+    readableAfterEndSec: 24 * 3600,
+    maxMessagesPerConversation: 500,
+    sendPerMinute: 20,
+  },
   /** Loop rules B4: outgoing provider calls. */
   providerCalls: {
     attempts: 3,

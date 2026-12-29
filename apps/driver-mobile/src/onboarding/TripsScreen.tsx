@@ -54,6 +54,11 @@ export function TripDetailScreen() {
           <Hint>{r.cancellationReason}</Hint>
         ) : null}
         <Button
+          title="View chat"
+          kind="plain"
+          onPress={() => router.push({ pathname: '/chat', params: { rideId: r.id } })}
+        />
+        <Button
           title="Get help with this trip"
           kind="plain"
           onPress={() => router.push({ pathname: '/help-new', params: { rideId: r.id } })}

@@ -61,6 +61,8 @@ import { adminWalletRoutes, walletRoutes } from './modules/wallets/wallets.route
 import { notificationRoutes } from './modules/notifications/notifications.routes.ts';
 import type { NotificationsService } from './modules/notifications/notifications.service.ts';
 import { presenceRoutes } from './modules/presence/presence.routes.ts';
+import { adminChatRoutes, rideChatRoutes } from './modules/chat/chat.routes.ts';
+import { createChatService } from './modules/chat/chat.service.ts';
 import { adminSupportRoutes, supportRoutes } from './modules/support/support.routes.ts';
 import { createSupportService } from './modules/support/support.service.ts';
 import { createPresenceService } from './modules/presence/presence.service.ts';
@@ -213,6 +215,9 @@ export function createApp({
     api.use('/dev-payments', devPaymentRoutes(payments, gateway, tokens));
   api.use('/rides', rideHistoryRoutes(history, tokens));
   api.use('/rides', rideRatingRoutes(ratings, tokens));
+  const chat = createChatService({ pool, redis, storage, publisher });
+  api.use('/rides', rideChatRoutes(chat, tokens));
+  api.use('/admin', adminChatRoutes(chat, tokens));
   api.use('/admin/ratings', adminRatingRoutes(ratings, tokens));
   const support = createSupportService({ pool });
   api.use('/support/tickets', supportRoutes(support, tokens));

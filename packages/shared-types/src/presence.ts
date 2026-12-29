@@ -33,4 +33,6 @@ export interface SocketPayloads {
   'sos:raised': SosAlert;
   /** To the ride's customer and driver when its payment changes. */
   'payment:updated': { rideId: string; status: string };
+  /** To the other side of a ride's chat; the app fetches the chat over REST (no message text on the socket). */
+  'chat:message': { rideId: string; messageId: string };
 }

@@ -161,3 +161,24 @@ describe('support routes (Phase 7)', () => {
     });
   });
 });
+
+describe('chat routes (Phase 7)', () => {
+  it('call the paths the backend mounts and never retry a send', async () => {
+    const { client, fetchImpl } = setup([
+      json(200, { rideId: 'r-1', messages: [], canSend: true, readableUntil: null }),
+      json(201, { photoKey: 'k' }),
+      json(503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'x' } }),
+    ]);
+    await client.rideChat('r-1');
+    await client.chatPhotoUploadUrl('r-1', { contentType: 'image/jpeg', sizeBytes: 10 });
+    await expect(client.sendChatMessage('r-1', { body: 'Hi' })).rejects.toMatchObject({
+      status: 503,
+    });
+    const calls = fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      'GET http://api.test/api/v1/rides/r-1/chat',
+      'POST http://api.test/api/v1/rides/r-1/chat/photo-upload-url',
+      'POST http://api.test/api/v1/rides/r-1/chat/messages',
+    ]);
+  });
+});

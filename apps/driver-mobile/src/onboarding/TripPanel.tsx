@@ -10,6 +10,7 @@ import {
   useSession,
 } from '@taskerrr/mobile-shared';
 import { isTerminalRideStatus, type Ride } from '@taskerrr/shared-types';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -66,6 +67,11 @@ export function TripPanel({ ride, onUpdate }: { ride: Ride; onUpdate: (ride: Rid
         title="Navigate"
         kind="plain"
         onPress={() => navigateTo(toPickup ? ride.pickup : ride.drop)}
+      />
+      <Button
+        title="Chat with the customer"
+        kind="plain"
+        onPress={() => router.push({ pathname: '/chat', params: { rideId: ride.id } })}
       />
 
       {ride.status === 'ACCEPTED' ? (

@@ -29,3 +29,4 @@ export {
 } from './history.tsx';
 export { notificationsKey, NotificationsList, useUnreadNotifications } from './notifications.tsx';
 export { NewTicketForm, SupportTicketList, TicketThread } from './support.tsx';
+export { ChatView, chatKey, type PickedPhoto } from './chat.tsx';
