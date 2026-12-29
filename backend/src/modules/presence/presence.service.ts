@@ -85,6 +85,14 @@ export function createPresenceService(deps: {
       if (!vehicle || !isUsableVehicle(vehicle, documents)) {
         throw new AppError('INVALID_STATE', 'This vehicle is not approved for driving');
       }
+      if (
+        vehicle.vehicleType.code === LIMITS.royal.vehicleTypeCode &&
+        !(await driversRepo.meetsRoyalStandard(db, driver.id))
+      )
+        throw new AppError(
+          'INVALID_STATE',
+          `Royal is for drivers with ${LIMITS.royal.minDriverRating} stars or more over ${LIMITS.royal.minRatedRides} rated rides. You can go online with another vehicle meanwhile.`,
+        );
       const area = await findServiceAreaAt(db, input.lng, input.lat);
       if (!area)
         throw new AppError('OUT_OF_SERVICE_AREA', 'You are outside the area Taskerrr serves');

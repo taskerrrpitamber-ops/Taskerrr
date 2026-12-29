@@ -7,6 +7,7 @@ import type {
   DriverVehicle,
   VerificationStatus,
 } from '@taskerrr/shared-types';
+import { LIMITS } from '../../config/limits.ts';
 import type { Db } from '../../db/client.ts';
 import { driverDocuments, drivers, users, vehicles, vehicleTypes } from '../../db/schema.ts';
 
@@ -468,4 +469,17 @@ export async function userIdOfDriver(db: Db, driverId: string): Promise<string |
     .from(drivers)
     .where(eq(drivers.id, driverId));
   return row?.userId ?? null;
+}
+
+/** Q84 default: Royal is driven only by drivers with 4.8+ stars over at least 50 rated rides. */
+export async function meetsRoyalStandard(db: Db, driverId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ average: drivers.averageRating, count: drivers.ratingCount })
+    .from(drivers)
+    .where(eq(drivers.id, driverId));
+  return (
+    row !== undefined &&
+    row.count >= LIMITS.royal.minRatedRides &&
+    Number(row.average ?? 0) >= LIMITS.royal.minDriverRating
+  );
 }

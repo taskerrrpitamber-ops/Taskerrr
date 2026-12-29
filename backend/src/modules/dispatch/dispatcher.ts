@@ -117,7 +117,10 @@ export function createDispatcher(deps: {
       )})
         AND d.verification_status = 'APPROVED' AND NOT u.is_blocked AND d.availability_status = 'AVAILABLE'
         AND d.user_id <> ${ride.customer_id}
-        AND v.vehicle_type_id = ${ride.vehicle_type_id} AND v.verification_status = 'APPROVED' AND v.is_active`);
+        AND v.vehicle_type_id = ${ride.vehicle_type_id} AND v.verification_status = 'APPROVED' AND v.is_active
+        -- Royal (Q84): re-checked at every round, because a driver's average can drop while online.
+        AND (${ride.vehicle_type_code} <> ${LIMITS.royal.vehicleTypeCode}
+             OR (d.rating_count >= ${LIMITS.royal.minRatedRides} AND d.average_rating >= ${LIMITS.royal.minDriverRating}))`);
     const eligible = new Set(rows.map((r) => r.id));
     // Keep Redis's nearest-first order.
     return alive

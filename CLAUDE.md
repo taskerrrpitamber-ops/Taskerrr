@@ -117,6 +117,10 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   `packages/mobile-shared/src/ui.tsx` (`colors`, `fonts`, `Wordmark`); no hard-coded colours left in the apps.
   New screens must use these tokens. Next: Royal tier backend, website and admin restyle, then Phase 8 slice A
   (owner approved Phase 8 schema and fare changes, D-087).
+- Royal tier backend done (2026-12-29): vehicle type ROYAL (migration 0014), `LIMITS.royal` (Q84 default: 2021+
+  cars, 4.8 stars over 50 rated rides, checked at go-online and in every dispatch round), "chauffeur" wording in
+  notifications and the customer ride screen, Royal listed first in booking. Test zones get a Royal fare
+  (fixtures).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

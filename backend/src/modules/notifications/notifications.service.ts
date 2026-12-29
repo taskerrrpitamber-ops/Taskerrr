@@ -7,6 +7,7 @@ import type {
   Ride,
   RideOffer,
 } from '@taskerrr/shared-types';
+import { LIMITS } from '../../config/limits.ts';
 import { dbOf } from '../../db/client.ts';
 import { decodeCursor, encodeCursor } from '../../shared/cursor.ts';
 import { userIdOfDriver } from '../drivers/drivers.repository.ts';
@@ -26,14 +27,16 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
 
 /** The customer-facing message for a ride status, or null when that status isn't a key event. */
 function rideMessage(ride: Ride): Omit<repo.NewNotification, 'userId' | 'dedupeKey'> | null {
-  const who = ride.driver?.firstName ?? 'Your driver';
+  // Royal bookings speak of a chauffeur (Q85 default); every other booking of a driver.
+  const role = ride.vehicleTypeCode === LIMITS.royal.vehicleTypeCode ? 'chauffeur' : 'driver';
+  const who = ride.driver?.firstName ?? `Your ${role}`;
   const base = { app: 'CUSTOMER' as const, rideId: ride.id };
   if (ride.status === 'ACCEPTED') {
     const v = ride.driver?.vehicle;
     return {
       ...base,
       type: 'DRIVER_ASSIGNED',
-      title: 'Your driver is on the way',
+      title: `Your ${role} is on the way`,
       message: v
         ? `${who} is coming in a ${v.color} ${v.brand} ${v.model} (${v.registrationNumber}).`
         : `${who} is coming to pick you up.`,
@@ -43,7 +46,7 @@ function rideMessage(ride: Ride): Omit<repo.NewNotification, 'userId' | 'dedupeK
     return {
       ...base,
       type: 'DRIVER_ARRIVED',
-      title: 'Your driver has arrived',
+      title: `Your ${role} has arrived`,
       message: `${who} is at the pickup point. Share your ride code to start the trip.`,
     };
   if (ride.status === 'COMPLETED')

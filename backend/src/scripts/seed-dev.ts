@@ -18,6 +18,8 @@ const FARES: Record<string, { base: number; perKm: number; perMin: number }> = {
   BIKE: { base: 2000, perKm: 700, perMin: 100 },
   AUTO: { base: 3000, perKm: 1200, perMin: 150 },
   MINI_CAB: { base: 5000, perKm: 1500, perMin: 200 },
+  // Royal placeholder (Q84): the owner sets real Royal fares per zone.
+  ROYAL: { base: 15000, perKm: 3500, perMin: 400 },
 };
 
 const pool = createPool(env.DATABASE_URL, 'worker');
@@ -43,7 +45,7 @@ try {
       ON CONFLICT (code) DO NOTHING`);
   });
   console.log(
-    'Seeded: Mumbai placeholder zone, PDF example fares for Bike/Auto/Mini cab, coupon DEVWELCOME50.',
+    'Seeded: Mumbai placeholder zone, PDF example fares for Bike/Auto/Mini cab, a Royal placeholder fare, coupon DEVWELCOME50.',
   );
 } finally {
   await pool.end();

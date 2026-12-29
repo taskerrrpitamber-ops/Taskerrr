@@ -22,9 +22,10 @@ export async function createZone(t: TestApp): Promise<string> {
   );
   await t.pool.query(
     `INSERT INTO fare_rules (service_area_id, vehicle_type_id, base_fare_paise, per_km_paise, per_minute_paise, minimum_fare_paise)
-     SELECT $1, id, CASE code WHEN 'BIKE' THEN 2000 ELSE 3000 END, CASE code WHEN 'BIKE' THEN 700 ELSE 1200 END,
-            CASE code WHEN 'BIKE' THEN 100 ELSE 150 END, 0
-     FROM vehicle_types WHERE code IN ('BIKE', 'AUTO')`,
+     SELECT $1, id, CASE code WHEN 'BIKE' THEN 2000 WHEN 'ROYAL' THEN 15000 ELSE 3000 END,
+            CASE code WHEN 'BIKE' THEN 700 WHEN 'ROYAL' THEN 3500 ELSE 1200 END,
+            CASE code WHEN 'BIKE' THEN 100 WHEN 'ROYAL' THEN 400 ELSE 150 END, 0
+     FROM vehicle_types WHERE code IN ('BIKE', 'AUTO', 'ROYAL')`,
     [rows[0].id],
   );
   const { rows: picked } = await t.pool.query(

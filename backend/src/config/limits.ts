@@ -100,6 +100,8 @@ export const LIMITS = {
     maxMessagesPerConversation: 500,
     sendPerMinute: 20,
   },
+  /** Royal tier (Q84 default): which cars and drivers qualify. */
+  royal: { vehicleTypeCode: 'ROYAL', minModelYear: 2021, minDriverRating: 4.8, minRatedRides: 50 },
   /** Loop rules B4: outgoing provider calls. */
   providerCalls: {
     attempts: 3,

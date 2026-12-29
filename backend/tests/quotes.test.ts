@@ -50,7 +50,7 @@ beforeAll(async () => {
     `INSERT INTO fare_rules (service_area_id, vehicle_type_id, base_fare_paise, per_km_paise, per_minute_paise, minimum_fare_paise)
      SELECT $1, id, CASE code WHEN 'BIKE' THEN 2000 ELSE 3000 END, CASE code WHEN 'BIKE' THEN 700 ELSE 1200 END,
             CASE code WHEN 'BIKE' THEN 100 ELSE 150 END, 0
-     FROM vehicle_types WHERE code IN ('BIKE', 'AUTO', 'SUV')`,
+     FROM vehicle_types WHERE code IN ('BIKE', 'AUTO', 'SUV', 'ROYAL')`,
     [rows[0].id],
   );
 });
@@ -65,8 +65,8 @@ describe('quotes', () => {
     const q = res.body as Quote;
     expect(q.expiresInSeconds).toBe(600);
     expect(q.distanceMeters).toBeGreaterThan(0);
-    // SUV has a fare rule but its type is switched off (D-020), so it's not offered.
-    expect(q.options.map((o) => o.vehicleType.code)).toEqual(['BIKE', 'AUTO']);
+    // SUV has a fare rule but its type is switched off (D-020), so it's not offered. Royal is on (Q83).
+    expect(q.options.map((o) => o.vehicleType.code)).toEqual(['BIKE', 'AUTO', 'ROYAL']);
     for (const o of q.options) {
       expect(o.totalPaise % 100).toBe(0);
       expect(o.totalPaise).toBe(o.fare.farePaise);

@@ -131,13 +131,14 @@ describe('applying to drive', () => {
     expect(res.body.error.code).toBe('CONFLICT');
   });
 
-  it('lists only active vehicle types (Sedan and SUV are off at launch)', async () => {
+  it('lists only active vehicle types (Sedan and SUV are off at launch; Royal is on, Q83)', async () => {
     const s = await login(t);
     const res = await api().get('/api/v1/vehicle-types').set(bearer(s.accessToken)).expect(200);
     expect(res.body.items.map((v: { code: string }) => v.code)).toEqual([
       'BIKE',
       'AUTO',
       'MINI_CAB',
+      'ROYAL',
     ]);
   });
 });

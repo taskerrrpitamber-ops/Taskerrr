@@ -95,13 +95,15 @@ export function RideScreen() {
     );
   const canCancel = ['REQUESTED', 'SEARCHING', ...PICKUP_PHASE].includes(r.status);
   const active = [...PICKUP_PHASE, ...ON_TRIP].includes(r.status);
+  // Royal bookings speak of a chauffeur (Q85 default).
+  const role = r.vehicleTypeCode === 'ROYAL' ? 'chauffeur' : 'driver';
 
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
       <Screen>
         {r.status === 'SEARCHING' || r.status === 'REQUESTED' ? (
           <>
-            <Title>Finding your driver…</Title>
+            <Title>Finding your {role}…</Title>
             <ActivityIndicator size="large" />
             <Hint>
               Asking drivers nearby
@@ -114,13 +116,13 @@ export function RideScreen() {
           <>
             <Title>
               {r.status === 'DRIVER_ARRIVED'
-                ? 'Your driver has arrived'
+                ? `Your ${role} has arrived`
                 : ON_TRIP.includes(r.status)
                   ? 'On your way'
-                  : 'Your driver is on the way'}
+                  : `Your ${role} is on the way`}
             </Title>
             <View style={styles.card}>
-              <Text style={styles.big}>{r.driver.firstName ?? 'Your driver'}</Text>
+              <Text style={styles.big}>{r.driver.firstName ?? `Your ${role}`}</Text>
               <Text style={styles.plate}>{r.driver.vehicle.registrationNumber}</Text>
               <Text style={styles.sub}>
                 {r.driver.vehicle.color} {r.driver.vehicle.brand} {r.driver.vehicle.model} ·{' '}
@@ -135,7 +137,7 @@ export function RideScreen() {
             </View>
             {PICKUP_PHASE.includes(r.status) ? (
               <View style={styles.otp}>
-                <Text style={styles.sub}>Tell your driver this code to start the trip</Text>
+                <Text style={styles.sub}>Tell your {role} this code to start the trip</Text>
                 <Text style={styles.otpCode}>{otp.data?.otp ?? '····'}</Text>
               </View>
             ) : null}
@@ -144,7 +146,7 @@ export function RideScreen() {
               <Button title="Share trip" kind="plain" busy={busy} onPress={() => void share()} />
             </View>
             <Button
-              title="Chat with your driver"
+              title={`Chat with your ${role}`}
               kind="plain"
               onPress={() => router.push({ pathname: '/chat', params: { rideId: r.id } })}
             />
@@ -170,14 +172,14 @@ export function RideScreen() {
               ) : null}
             </View>
             <PaymentPanel ride={r} />
-            <RateRide rideId={r.id} who="your driver" />
+            <RateRide rideId={r.id} who={`your ${role}`} />
             <Button title="Done" onPress={() => router.replace('/home')} />
           </>
         ) : null}
 
         {r.status === 'NO_DRIVER_FOUND' ? (
           <>
-            <Title>No driver found</Title>
+            <Title>No {role} found</Title>
             <Hint>All nearby drivers are busy right now. Please try again in a few minutes.</Hint>
             <Button title="Try again" onPress={() => router.replace('/book')} />
           </>

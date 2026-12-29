@@ -388,6 +388,7 @@ Answer:
 
 **Q84 ★ Royal tier rules.** Which cars and drivers qualify, and what does a Royal booking include?
 Default: a new vehicle type "Royal": premium sedans and SUVs, model year 2021 or newer, each car approved by an admin. Drivers need an average of 4.8 stars or more over at least 50 rated rides, plus admin approval. Royal works for rides, scheduled rides, rentals and Helper. Royal fares are set per zone in admin like every other fare (Q62); the dev seed uses a placeholder.
+**Using the default since** Phase 7 (Royal slice). Royal vehicle type; cars 2021 or newer; go-online and every dispatch round check 4.8 stars over 50 rated rides; "chauffeur" wording; dev seed placeholder fare. Not yet built: Royal for Helper and rentals (those come with their phases).
 Answer:
 
 **Q85 Premium look.** What should "premium" look like?

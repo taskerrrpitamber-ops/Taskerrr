@@ -39,6 +39,18 @@ export interface ReviewContext {
   requestId?: string | undefined;
 }
 
+/** Royal cars are 2021 or newer (Q84 default); an admin still approves each car like any other. */
+function requireRoyalYear(vehicleTypeCode: string, manufacturingYear: number) {
+  if (
+    vehicleTypeCode === LIMITS.royal.vehicleTypeCode &&
+    manufacturingYear < LIMITS.royal.minModelYear
+  )
+    throw new AppError(
+      'VALIDATION_FAILED',
+      `Royal cars must be from ${LIMITS.royal.minModelYear} or newer`,
+    );
+}
+
 export function createDriversService({ pool, storage }: { pool: Pool; storage: StorageProvider }) {
   const db = dbOf(pool);
 
@@ -151,6 +163,7 @@ export function createDriversService({ pool, storage }: { pool: Pool; storage: S
           const driver = await ownDriver(tx, userId, true);
           const type = await repo.findActiveVehicleTypeByCode(tx, input.vehicleTypeCode);
           if (!type) throw new AppError('VALIDATION_FAILED', 'This vehicle type is not available');
+          requireRoyalYear(input.vehicleTypeCode, input.manufacturingYear);
           const { vehicleTypeCode: _code, ...details } = input;
           await repo.insertVehicle(tx, driver.id, { ...details, vehicleTypeId: type.id });
         });
@@ -177,6 +190,10 @@ export function createDriversService({ pool, storage }: { pool: Pool; storage: S
         const driver = await ownDriver(tx, userId, true);
         if (!(await repo.lockOwnVehicle(tx, driver.id, vehicleId)))
           throw new AppError('NOT_FOUND', 'Not found');
+        if (patch.manufacturingYear !== undefined) {
+          const vehicle = (await repo.listVehicles(tx, driver.id)).find((v) => v.id === vehicleId);
+          if (vehicle) requireRoyalYear(vehicle.vehicleType.code, patch.manufacturingYear);
+        }
         await repo.updateVehicleDetails(tx, vehicleId, patch);
       });
       return this.profileForUser(userId);

@@ -2,6 +2,7 @@ import { ApiError } from '@taskerrr/api-client';
 import {
   Button,
   colors,
+  fonts,
   currentLngLat,
   ErrorText,
   errorMessage,
@@ -146,16 +147,37 @@ export function BookScreen() {
               Choose a vehicle · {km(quote.distanceMeters)} · about{' '}
               {Math.round(quote.durationSeconds / 60)} min
             </Text>
-            {quote.options.map((o) => (
-              <Pressable
-                key={o.vehicleType.id}
-                onPress={() => setVehicleTypeId(o.vehicleType.id)}
-                style={[styles.option, vehicleTypeId === o.vehicleType.id && styles.optionOn]}
-              >
-                <Text style={styles.optionName}>{o.vehicleType.name}</Text>
-                <Text style={styles.optionFare}>{rupees(o.totalPaise)}</Text>
-              </Pressable>
-            ))}
+            {/* Royal is listed first (Q83); the pre-selected option stays the server's first one. */}
+            {[...quote.options]
+              .sort(
+                (a, b) =>
+                  Number(b.vehicleType.code === 'ROYAL') - Number(a.vehicleType.code === 'ROYAL'),
+              )
+              .map((o) => {
+                const royal = o.vehicleType.code === 'ROYAL';
+                return (
+                  <Pressable
+                    key={o.vehicleType.id}
+                    accessibilityRole="button"
+                    onPress={() => setVehicleTypeId(o.vehicleType.id)}
+                    style={[
+                      styles.option,
+                      royal && styles.optionRoyal,
+                      vehicleTypeId === o.vehicleType.id && styles.optionOn,
+                    ]}
+                  >
+                    <View style={{ gap: 2, flex: 1 }}>
+                      <Text style={[styles.optionName, royal && styles.royalName]}>
+                        {o.vehicleType.name}
+                      </Text>
+                      {royal ? (
+                        <Text style={styles.royalLine}>Luxury car, top-rated chauffeur</Text>
+                      ) : null}
+                    </View>
+                    <Text style={styles.optionFare}>{rupees(o.totalPaise)}</Text>
+                  </Pressable>
+                );
+              })}
             <Text style={styles.label}>Pay with</Text>
             <View style={styles.chips}>
               {PAYMENTS.map((p) => (
@@ -209,6 +231,9 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   optionOn: { borderColor: colors.accent, borderWidth: 2 },
+  optionRoyal: { borderColor: colors.gold, backgroundColor: colors.surfaceAlt },
+  royalName: { fontFamily: fonts.display, letterSpacing: 1, color: colors.accent },
+  royalLine: { fontSize: 13, color: colors.goldText },
   optionName: { fontSize: 16, color: colors.ink },
   optionFare: { fontSize: 16, fontWeight: '700', color: colors.ink },
 });
