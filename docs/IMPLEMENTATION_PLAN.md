@@ -438,7 +438,7 @@ Each phase ends with something you can demo. With more than one developer, mobil
 - [ ] Notification list plus FCM push for key events (offer, assigned, arrived, completed, payment)
 - [x] Ride history and receipts in both apps
 - [x] Support tickets linked to rides
-- [ ] In-app chat with photos per booking (`chat_messages`), needed by Helper and Parcel (Q51)
+- [x] In-app chat with photos per booking (`chat_messages`), needed by Helper and Parcel (Q51)
 
 **Done when:** each key event produces both an in-app notification and a push; each user can rate each ride only once.
 

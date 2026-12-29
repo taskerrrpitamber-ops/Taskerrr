@@ -282,6 +282,9 @@ importers:
       expo-constants:
         specifier: ~58.0.16
         version: 58.0.16(7043ebc555addcdd0f4c2c9636df514c)
+      expo-image-picker:
+        specifier: ~58.0.10
+        version: 58.0.10(23885bb2fb25e19011a992a168ad01af)
       expo-linking:
         specifier: ~58.0.18
         version: 58.0.18(ff78f2fdfe553801d08ab34e6189bd72)

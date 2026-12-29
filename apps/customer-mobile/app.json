@@ -25,6 +25,14 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "microphonePermission": false,
+          "photosPermission": "Taskerrr lets you choose a photo from your gallery to send to your driver in chat."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Taskerrr uses your location to set the pickup point for your ride."

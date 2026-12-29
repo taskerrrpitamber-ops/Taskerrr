@@ -104,11 +104,14 @@ It has a customer app and a driver app (React Native + Expo), a customer website
 - Phase 7 slice D committed and pushed (89840ca, CI green). Slice E done (2026-12-29): in-app chat (migration 0013;
   conversation = ride + driver; text and photos through signed uploads while the ride is active, read-only 24 h
   after it ends; 20 a minute, 500 a conversation, Q82; `chat:message` socket nudge; admin read audited and
-  removal as an append-only row). Chat screen in both apps; the driver app sends photos, the customer app is text
-  only until `expo-image-picker` is approved for it. Both apps bundle; not yet tried on phones.
+  removal as an append-only row). Chat screen in both apps. Both apps bundle; not yet tried on phones.
+- Phase 7 slice E committed and pushed (44b4656). 2026-12-29: `expo-image-picker` added to the customer app (owner
+  approved; same version as the driver app), so customers send chat photos too; camera and microphone permissions
+  are blocked in its app.json (gallery only). Questions PDF script moved to docs/tools (docs/exports is ignored).
 - Questions PDF (2026-12-29, owner asked): every question whose default the code already follows has a
   "Using the default since" line in docs/QUESTIONS.md; after any change there, regenerate the PDF with
-  `python docs/exports/tools/questions_pdf.py docs/QUESTIONS.md docs/exports/QUESTIONS.pdf` (needs reportlab).
+  `python docs/tools/questions_pdf.py docs/QUESTIONS.md docs/exports/QUESTIONS.pdf` (needs reportlab; the PDF
+  itself stays local, `docs/exports/` is git-ignored).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

@@ -221,7 +221,7 @@ Default: no. Helper bookings carry only goods; "drive me around and wait" is a R
 **Answer (2026-12-24):** Both. A helper can carry goods, and can also carry the customer. Design: [V1_SERVICES.md](V1_SERVICES.md) §1.5; details in Q64.
 
 **Q51 In-app chat.** Default: chat with photos for Helper and Parcel bookings; also for rides, instead of sharing phone numbers.
-**Using the default since** Phase 7. Chat with photos is built for rides (customer app: text only until the photo picker is approved); Helper and Parcel will use the same chat.
+**Using the default since** Phase 7. Chat with photos is built for rides in both apps; Helper and Parcel will use the same chat.
 Answer:
 
 **Q52 Extra helper verification.** Default: a police verification certificate in addition to the driver documents, because helpers handle customers' goods.
