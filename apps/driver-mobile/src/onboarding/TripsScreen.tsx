@@ -1,4 +1,5 @@
 import {
+  Button,
   ErrorText,
   errorMessage,
   Hint,
@@ -52,6 +53,11 @@ export function TripDetailScreen() {
         ) : r.cancellationReason ? (
           <Hint>{r.cancellationReason}</Hint>
         ) : null}
+        <Button
+          title="Get help with this trip"
+          kind="plain"
+          onPress={() => router.push({ pathname: '/help-new', params: { rideId: r.id } })}
+        />
       </Screen>
     </ScrollView>
   );

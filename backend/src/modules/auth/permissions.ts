@@ -24,6 +24,7 @@ const EVERYONE = [
   'wallet:manage_own',
   'ride:rate',
   'notification:read_own',
+  'support:manage_own',
 ] as const;
 /** Phase 4 (APP_PERMISSIONS.md §5): every user is a CUSTOMER; booking and cancelling are customer actions. */
 const CUSTOMER_ONLY = [
@@ -50,6 +51,7 @@ const ADMIN_ONLY = [
   'payment:refund',
   'payout:manage',
   'rating:moderate',
+  'support:manage_any',
 ] as const;
 
 export const PERMISSIONS = [...EVERYONE, ...CUSTOMER_ONLY, ...DRIVER_ONLY, ...ADMIN_ONLY] as const;

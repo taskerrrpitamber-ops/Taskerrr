@@ -132,3 +132,32 @@ describe('notification routes (Phase 7)', () => {
     expect(bodies).toEqual([{ app: 'DRIVER', ids: ['n-1'] }, { app: 'CUSTOMER' }]);
   });
 });
+
+describe('support routes (Phase 7)', () => {
+  it('call the paths the backend mounts', async () => {
+    const { client, fetchImpl } = setup([
+      json(200, { items: [], nextCursor: null }),
+      json(200, { id: 't-1', messages: [] }),
+      json(201, { id: 't-2' }),
+      json(201, { id: 'm-1' }),
+    ]);
+    await client.supportTickets('c/1');
+    await client.supportTicket('t-1');
+    await client.createSupportTicket({
+      subject: 'Help',
+      description: 'Something went wrong',
+      rideId: 'r-1',
+    });
+    await client.replySupportTicket('t-1', 'Thanks');
+    const calls = fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      'GET http://api.test/api/v1/support/tickets?cursor=c%2F1',
+      'GET http://api.test/api/v1/support/tickets/t-1',
+      'POST http://api.test/api/v1/support/tickets',
+      'POST http://api.test/api/v1/support/tickets/t-1/messages',
+    ]);
+    expect(JSON.parse(String((calls[3] as [string, RequestInit])[1].body))).toEqual({
+      body: 'Thanks',
+    });
+  });
+});

@@ -71,6 +71,12 @@ describe('role → permission map (APP_PERMISSIONS.md)', () => {
     for (const role of ['CUSTOMER', 'DRIVER', 'ADMIN'] as const)
       expect(rolesGrant([role], 'notification:read_own')).toBe(true);
   });
+  it('lets everyone handle their own support tickets and only admins the queue (§8)', () => {
+    for (const role of ['CUSTOMER', 'DRIVER', 'ADMIN'] as const)
+      expect(rolesGrant([role], 'support:manage_own')).toBe(true);
+    expect(rolesGrant(['CUSTOMER', 'DRIVER'], 'support:manage_any')).toBe(false);
+    expect(rolesGrant(['ADMIN'], 'support:manage_any')).toBe(true);
+  });
 });
 
 describe('admin user lookup', () => {

@@ -91,3 +91,4 @@
 | D-081 | 2026-12-28 | Ratings are never edited or deleted; an admin can only hide an abusive comment (audited) and the score still counts | Proposed | APP_PERMISSIONS.md §5 |
 | D-082 | 2026-12-28 | Ride history uses keyset pagination (opaque cursor of exact request time + id), at most 50 a page | Proposed | Loop rules B7 |
 | D-083 | 2026-12-28 | Notifications: one row per key event (unique event key, so a repeat adds no row and no push), kept per app (CUSTOMER/DRIVER), only the read flag may change (trigger). Push is sent right after commit, once, when the row is new; the provider does its own retries (no BullMQ job, so retries aren't nested) | Proposed | Loop rules B4, B5 |
+| D-084 | 2026-12-29 | Support replies live in `support_ticket_messages` (append-only); admins appear to users only as "Taskerrr support", never by name. Admin replies, assignments and status changes are audited | Proposed | APP_PERMISSIONS.md §8 |

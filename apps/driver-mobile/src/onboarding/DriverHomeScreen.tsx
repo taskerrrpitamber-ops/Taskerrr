@@ -198,6 +198,7 @@ export function DriverHomeScreen() {
             </>
           ) : null}
           <Button title="Edit profile" kind="plain" onPress={() => router.push('/profile')} />
+          <Button title="Help" kind="plain" onPress={() => router.push('/help')} />
           <Button
             title="Emergency contacts"
             kind="plain"

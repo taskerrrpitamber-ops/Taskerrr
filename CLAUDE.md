@@ -96,6 +96,14 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   flag changes), push behind `PushProvider` (console in dev, memory in tests; real provider waits on Q80, so
   `PUSH_PROVIDER` is `console` for now), `GET /me/notifications`, `POST /me/notifications/read`, and a Notifications
   screen with an unread count in both apps. Both apps bundle; not yet tried on phones.
+- Phase 7 slice C committed and pushed (fa195f8, CI green). Slice D done (2026-12-29): support tickets (migration 0012;
+  optional ride link checked against the caller; append-only reply thread; max 5 open per person under the users row
+  lock, 200 messages a thread, Q81), `/support/tickets` for everyone (blocked users too), `/admin/support/tickets`
+  (queue, reply, assign, status; audited), Help screens in both apps with "Get help with this ride/trip". Admin
+  dashboard screens for support come in Phase 13. Both apps bundle; not yet tried on phones.
+- Questions PDF (2026-12-29, owner asked): every question whose default the code already follows has a
+  "Using the default since" line in docs/QUESTIONS.md; after any change there, regenerate the PDF with
+  `python docs/exports/tools/questions_pdf.py docs/QUESTIONS.md docs/exports/QUESTIONS.pdf` (needs reportlab).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

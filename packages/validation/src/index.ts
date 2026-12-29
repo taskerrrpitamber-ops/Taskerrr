@@ -7,6 +7,7 @@ import {
   MAX_UPLOAD_BYTES,
   NOTIFICATION_APPS,
   REVIEW_DECISIONS,
+  TICKET_STATUSES,
   UPLOAD_CONTENT_TYPES,
 } from '@taskerrr/shared-types';
 import { z } from 'zod';
@@ -279,3 +280,18 @@ export const markNotificationsReadSchema = z.object({
   app: z.enum(NOTIFICATION_APPS).default('CUSTOMER'),
   ids: z.array(z.string().uuid()).min(1).max(100).optional(),
 });
+
+/** Phase 7 support tickets (APP_PERMISSIONS.md §8). An optional ride the person took part in. */
+export const createTicketSchema = z.object({
+  subject: z.string().trim().min(3).max(120),
+  description: z.string().trim().min(10).max(2000),
+  rideId: z.string().uuid().optional(),
+});
+export const ticketMessageSchema = z.object({ body: z.string().trim().min(1).max(2000) });
+export const ticketStatusSchema = z.object({ status: z.enum(TICKET_STATUSES) });
+export const adminTicketsQuerySchema = historyQuerySchema.extend({
+  status: z.enum(TICKET_STATUSES).optional(),
+  mine: z.enum(['true', 'false']).optional(),
+});
+/** Leave `adminId` out to take the ticket yourself. */
+export const assignTicketSchema = z.object({ adminId: z.string().uuid().optional() });

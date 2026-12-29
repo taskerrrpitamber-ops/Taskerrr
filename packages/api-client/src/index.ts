@@ -32,6 +32,10 @@ import type {
   SharedTrip,
   ShareLink,
   SosAlert,
+  SupportTicket,
+  SupportTicketDetail,
+  SupportTicketPage,
+  TicketMessage,
   UploadContentType,
   UploadUrlResponse,
   VehicleType,
@@ -288,6 +292,19 @@ export function createApiClient(options: ApiClientOptions) {
       request<{ unreadCount: number }>('/me/notifications/read', {
         method: 'POST',
         body: ids ? { app, ids } : { app },
+      }),
+    supportTickets: (cursor?: string) =>
+      request<SupportTicketPage>(
+        `/support/tickets${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+      ),
+    supportTicket: (ticketId: string) =>
+      request<SupportTicketDetail>(`/support/tickets/${encodeURIComponent(ticketId)}`),
+    createSupportTicket: (input: { subject: string; description: string; rideId?: string }) =>
+      request<SupportTicket>('/support/tickets', { method: 'POST', body: input }),
+    replySupportTicket: (ticketId: string, body: string) =>
+      request<TicketMessage>(`/support/tickets/${encodeURIComponent(ticketId)}/messages`, {
+        method: 'POST',
+        body: { body },
       }),
     topupWallet: (amountPaise: number, idempotencyKey: string) =>
       request<CheckoutOrder>('/me/wallet/topup', {

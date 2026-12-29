@@ -92,6 +92,8 @@ export const LIMITS = {
     maxBalancePaise: 1_000_000,
     recentTransactions: 30,
   },
+  /** Support tickets (Q81: numbers are my picks). Caps keep one person from flooding the queue or a thread. */
+  support: { maxOpenTicketsPerUser: 5, maxMessagesPerTicket: 200 },
   /** Loop rules B4: outgoing provider calls. */
   providerCalls: {
     attempts: 3,

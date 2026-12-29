@@ -12,3 +12,4 @@ export * from './safety.ts';
 export * from './payments.ts';
 export * from './ratings.ts';
 export * from './notifications.ts';
+export * from './support.ts';

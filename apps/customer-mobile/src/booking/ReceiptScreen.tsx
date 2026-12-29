@@ -58,6 +58,11 @@ export function ReceiptScreen() {
             <RateRide rideId={r.id} who="your driver" />
           </>
         ) : null}
+        <Button
+          title="Get help with this ride"
+          kind="plain"
+          onPress={() => router.push({ pathname: '/help-new', params: { rideId: r.id } })}
+        />
       </Screen>
     </ScrollView>
   );

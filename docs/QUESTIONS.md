@@ -4,6 +4,7 @@
 **How to answer:** reply in chat, e.g. `Q4: bike, auto, cab` or `Q9: b`, or write under **Answer:** here.
 Every question you skip uses its **Default**, and AI agents follow that default until you change it. Answered questions move into [DECISIONS.md](DECISIONS.md).
 **★** = changes the database or the plan. Answer these first.
+**Using the default since** = the code already follows that default (where and since which phase). Answering such a question may mean changing built code.
 
 ---
 
@@ -41,61 +42,77 @@ Default: info pages + login + booking + ride history, built after the mobile app
 
 **Q9 ★ How drivers pay the platform.** (a) commission % per ride, (b) daily or weekly subscription, (c) both.
 Default: (a), with the percentage configurable per city and vehicle type. The data model leaves room for (b).
+**Using the default since** Phase 6. Each fare rule has a commission percentage; it is 0 for now (Q74).
 Answer:
 
 **Q10 Payment methods at launch.** Default: cash + online (UPI and cards through Razorpay). The in-app wallet comes in Phase 6.
+**Using the default since** Phase 6. Cash, UPI and card (through the payment interface), plus the wallet.
 Answer:
 
 **Q11 ★ Final price.** A fixed upfront quote, or recalculated from the actual distance and time?
 Default: charge the upfront quote. Recalculate only if actual distance or time is more than 20% above the estimate, or the drop location changes.
+**Using the default since** Phase 5. The quote is charged; the fare is recalculated only when the trip runs more than 20% over.
 Answer:
 
 **Q12 Surge pricing.** Manual (an admin sets the multiplier per area) or automatic (based on demand and supply)?
 Default: manual.
+**Using the default since** Phase 3. Surge is a number an admin sets per fare rule; never below 1.0x.
 Answer:
 
 **Q13 Rounding.** Default: round the final fare half-up to the nearest whole rupee.
+**Using the default since** Phase 3. Fares are rounded half-up to the nearest whole rupee.
 Answer:
 
 **Q14 Cancellation fees and penalties.** For customers who cancel late, and drivers who cancel often?
 Default: none in v1. Reasons and rates are recorded so fees can be added later.
+**Using the default since** Phase 5. No cancellation fees; the reason and who cancelled are recorded.
 Answer:
 
 **Q15 Waiting charges** after the driver arrives. Default: none in v1. Arrival time is recorded.
+**Using the default since** Phase 5. No waiting charges; arrival time is recorded.
 Answer:
 
 **Q16 ★ Driver cancels after accepting.** Auto-search for a new driver?
 Default: yes, up to 2 times, never re-offering to drivers who already declined or cancelled. After that the ride is cancelled and the customer is asked to rebook.
+**Using the default since** Phase 5. A driver cancel restarts the search, at most 2 times, never re-offering to the same drivers.
 Answer:
 
 **Q17 Dispatch settings.** Offer to the 5 nearest drivers at a time, a 20-second window to accept, 3 rounds at 3 / 5 / 8 km (about 1 minute in total).
 Default: yes, as written.
+**Using the default since** Phase 4. 3 rounds (3, 5, 8 km), 5 drivers a round, 20 seconds per offer.
 Answer:
 
 **Q18 Drop location before accepting.** Should drivers see where the ride goes before they accept?
 Default: yes, the area and trip distance. The exact address after accepting.
+**Using the default since** Phase 4. Offers show an approximate pickup (about 1 km) and distances; exact places after accepting.
 Answer:
 
 **Q19 Rider–driver contact.** Default: v1 shows phone numbers only during an active ride. Masked calling (a calling provider) comes before the public launch.
 Answer:
 
 **Q20 Two-way ratings.** Customers rate drivers and drivers rate customers? Default: yes.
+**Using the default since** Phase 7. Customers rate drivers and drivers rate customers.
 Answer:
 
 **Q21 Unpaid dues** (e.g. an online payment failed). Block the next booking until it's paid? Default: yes.
+**Using the default since** Phase 6. An unpaid online ride blocks the next booking until it is paid.
 Answer:
 
 **Q22 ★ Driver documents required.** Default: driving licence, vehicle RC, insurance and a profile selfie. Aadhaar or PAN only through a KYC provider (e.g. DigiLocker) later. We never store Aadhaar images ourselves.
+**Using the default since** Phase 2. Licence and profile photo per driver; RC and insurance per vehicle.
 Answer:
 
 **Q23 Safety features in v1.** Default: SOS button (alerts admin and the emergency contact), share-trip link, ride OTP.
+**Using the default since** Phase 5. SOS (admins + emergency contacts by SMS), share-trip link and ride OTP are built.
 Answer:
 
 **Q24 Admin roles.** One ADMIN role, or split into SUPER_ADMIN, OPS, SUPPORT and FINANCE?
 Default: one ADMIN now. The code is built so splitting later is just configuration.
+**Using the default since** Phase 1. One ADMIN role; permissions sit in one table so it can be split later.
 Answer:
 
 **Q25 Driver payouts.** Default: weekly. Bank transfers are done by hand and recorded in admin; automated payouts come later.
+**Using the default since** Phase 6. Admin previews and records payouts; the bank transfer itself is done by hand.
 Answer:
 
 ## C. Technical
@@ -109,13 +126,16 @@ Answer:
 
 **Q28 ORM.** Drizzle (recommended: works well with raw SQL for PostGIS) or Prisma (weak PostGIS support)?
 Default: Drizzle.
+**Using the default since** Phase 0. Drizzle, with raw SQL for PostGIS.
 Answer:
 
 **Q29 Maps provider.** Google Maps, Mapbox, or an India-focused one (Ola Maps, Mappls)?
 Default: Google Maps behind a swappable interface; compare costs before the pilot.
+**Using the default since** Phase 3. A fake maps provider (straight-line estimates) until you confirm the provider and key (Q70).
 Answer:
 
 **Q30 SMS OTP provider.** Default: MSG91 (sending SMS in India requires DLT registration). In development the OTP is printed in the logs.
+**Using the default since** Phase 1. In development the login OTP is printed on the developer's computer; no SMS is sent.
 Answer:
 
 **Q31 Hosting.** Default: local Docker → staging on a simple platform (Render or Railway) → production on AWS Mumbai (ap-south-1).
@@ -127,13 +147,16 @@ Answer:
 
 **Q33 ★ Money format.** Integer paise everywhere (recommended) or DECIMAL rupees?
 Default: integer paise.
+**Using the default since** Phase 0. All money is stored and calculated as whole paise.
 Answer:
 
 **Q34 Monorepo tooling.** pnpm + Turborepo? Default: yes.
+**Using the default since** Phase 0. One repo with pnpm workspaces and Turborepo.
 Answer:
 
 **Q35 Git.** May the AI run `git init` and set up `.gitignore`? Will you create a GitHub repo for CI?
 Default: yes to local git; you create the GitHub remote.
+**Using the default since** Phase 0. Local git; you created the GitHub remote and every push is approved by you in chat.
 Answer:
 
 ## D. AI workflow
@@ -148,6 +171,7 @@ Answer:
 
 **Q38 AI tolerance numbers.** Are the limits in LOOP_AND_DEADLOCK_RULES.md Part A OK (3 attempts per error, 3 hypotheses per bug, then stop and report)?
 Default: yes.
+**Using the default since** Phase 0. The loop and tolerance numbers are in the code (backend/src/config/limits.ts).
 Answer:
 
 ## E. Legal and compliance (matters if Q2 = commercial)
@@ -237,6 +261,7 @@ Answer:
 
 **Q62 Fare rules.** Maharashtra may cap surge or tie aggregator fares to official taxi and auto rates.
 Default: fares, minimums and surge caps are all set per zone in admin; real numbers come once you've checked the rules.
+**Using the default since** Phase 3. The dev seed uses placeholder fares; real Mumbai numbers come from you.
 Answer:
 
 ## I. Follow-ups from your answers (2026-12-24)
@@ -265,68 +290,87 @@ Answer:
 
 **Q67 New limits I had to pick in Phase 1.** At most 20 saved places per user; a refresh token re-sent within 10 seconds counts as an app retry, not theft. OK?
 Default: yes.
+**Using the default since** Phase 1. At most 20 saved places; a refresh token re-sent within 10 seconds counts as a retry.
 Answer:
 
 ## K. From Phase 2 (2026-12-24)
 
 **Q68 Real file storage.** Driver documents currently go to a local folder (development only). For real phones and the pilot we need S3 (or similar), which means adding the AWS S3 SDK as a dependency and creating a private bucket in AWS Mumbai.
 Default: S3 in ap-south-1 with a private bucket; I add the SDK when you say yes. You create the bucket and keys (I never touch real cloud accounts).
+**Using the default since** Phase 2. Uploads use local storage on the developer's computer (development only).
 Answer:
 
 **Q69 Upload limits I picked.** Files up to 10 MB (JPEG, PNG or PDF), and at most 10 unfinished uploads per driver per day. Also from Phase 3: at most 30 fare quotes per user per minute (map lookups cost money). OK?
 Default: yes.
+**Using the default since** Phase 2. Files up to 10 MB (JPEG, PNG, PDF), 10 unfinished uploads a day; 30 quotes a minute (Phase 3).
 Answer:
 
 ## L. From Phase 3 (2026-12-24)
 
 **Q70 ★ Maps provider and key (blocks the customer map screens).** Q29's default is Google Maps. To build the map, place search and real road distances, I need: (1) your confirmation of the provider, (2) a Maps API key you create and put in `backend/.env` (I never read that file), and (3) your OK to add `react-native-maps` to the customer app. Calls cost money per request, so I'll keep using the fake provider in tests.
 Default: wait; keep the fake provider until you confirm.
+**Using the default since** Phase 4. Pickup is the phone's current location and drop is a saved place; no map yet.
 Answer:
 
 ## M. From Phase 4 (2026-12-24)
 
 **Q71 Coupon after a cancelled ride.** If a customer books with a coupon and then cancels, do they get the coupon back?
 Default: yes, the coupon is returned when the customer cancels before the trip starts.
+**Using the default since** Phase 4. A customer cancelling before the trip starts gets the coupon back.
 Answer:
 
 **Q72 Who pays for coupon discounts?** Drivers see and earn the full fare, and Taskerrr absorbs the discount; or the discount is shared with the driver.
 Default: Taskerrr absorbs it; drivers always get the full fare.
+**Using the default since** Phase 6. Drivers earn on the full fare; Taskerrr pays for coupon discounts.
 Answer:
 
 ## N. From the Phase 4 apps (2026-12-25)
 
 **Q73 Background location for drivers.** Drivers must keep sharing location when the screen is off. That needs a "development build" of the driver app (Expo EAS, free tier is enough to start), an Android foreground-service notification ("You are online"), and a Play Store location declaration later. It needs an Expo account that you create.
 Default: build it right after you create the Expo account; until then location is shared only while the app is open.
+**Using the default since** Phase 4. Drivers share location only while the app is open.
 Answer:
 
 ## O. From Phase 6 (2026-12-27)
 
 **Q74 ★ Commission rate.** What percentage of each fare does Taskerrr keep (per vehicle type if different)? It is stored per zone and vehicle type and is 0% until you decide.
 Default: 0% for now (drivers keep everything) until you choose.
+**Using the default since** Phase 6. Commission is 0%: drivers keep the whole fare.
 Answer:
 
 **Q75 Razorpay test keys.** To try real UPI/card payments (Razorpay test mode is free), create a Razorpay account and put `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `backend/.env`, then set `PAYMENT_PROVIDER=razorpay`. Webhooks also need a public URL for the API (a tunnel like ngrok in development, or the staging server later).
 Default: keep the fake gateway until you have the keys.
+**Using the default since** Phase 6. The fake test gateway; Razorpay code exists but has never run against Razorpay.
 Answer:
 
 **Q76 Wallet limits and rules.** The Taskerrr wallet is "closed": money can only be spent on Taskerrr and never withdrawn as cash, which keeps it outside RBI's prepaid-wallet licence (worth confirming with your CA or lawyer in Phase 14). Limits now: top-up ₹10 to ₹10,000 at a time, balance at most ₹10,000.
 Default: closed wallet with those limits; refunds go to the wallet in v1.
+**Using the default since** Phase 6. Top-up ₹10 to ₹10,000, balance at most ₹10,000; refunds go to the wallet.
 Answer:
 
 **Q77 Paying by wallet without enough balance.** A customer books with "Wallet" and their balance is lower than the fare. Should booking be refused up front, or allowed and charged at the end?
 Default: allowed; the wallet is charged when the ride completes, and if it is short the ride stays unpaid and the customer must pay (top up or UPI) before booking again (Q21).
+**Using the default since** Phase 6. Booking by wallet with a short balance is allowed; if still short at the end, the ride stays unpaid.
 Answer:
 
 **Q78 In-app Razorpay checkout.** Paying by UPI/card inside the app needs either Razorpay's React Native SDK (a new dependency that only works in a development build, see Q73) or a small Razorpay checkout web page opened from the app (no native dependency). Both need your approval for the new code or dependency.
 Default: decide when the Razorpay test keys arrive (Q75); until then the apps use the development test gateway and show "online payment is not switched on yet" for Razorpay.
+**Using the default since** Phase 6. The apps pay through the development test gateway.
 Answer:
 
 ## P. From Phase 7 (2026-12-28)
 
 **Q79 Rating rules.** Can a rating be changed later, and is there a time limit to rate a ride?
 Default: a rating can't be changed, and there is no time limit.
+**Using the default since** Phase 7. A rating can't be changed and has no time limit.
 Answer:
 
 **Q80 Push notifications on phones.** The backend now stores and sends notifications, but phones only get a real push once two things are set up: (1) a push service, either Firebase Cloud Messaging (needs a Firebase project and its service-account key in `.env`) or Expo's push service (works with the Expo account from Q73, no extra key at the start), and (2) the `expo-notifications` library in both apps (a new dependency) plus a development build. Which one should we use?
 Default: until you answer, push uses a stand-in that prints the title on the developer's computer (never sends), and the apps show the in-app list only. My suggestion: Expo's push service first (fewer keys, same Expo account), with FCM possible later behind the same interface.
+**Using the default since** Phase 7. Push only prints on the developer's computer; the apps show the in-app list.
+Answer:
+
+**Q81 Support ticket rules.** Each person can have at most 5 unresolved help requests at a time, and one conversation holds at most 200 messages. When support replies to a new request it moves to "in progress". A resolved request is closed: the person opens a new one (an admin can reopen it). OK?
+Default: yes, as written.
+**Using the default since** Phase 7. These limits and rules are in the support module (backend/src/config/limits.ts).
 Answer:
