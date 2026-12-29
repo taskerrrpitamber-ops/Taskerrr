@@ -72,6 +72,6 @@ export function CustomerHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  banner: { backgroundColor: '#E8F5EE', borderRadius: 10, padding: 14 },
+  banner: { backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 14 },
   bannerText: { fontSize: 16, color: colors.ink, fontWeight: '600' },
 });

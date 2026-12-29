@@ -119,7 +119,7 @@ export function EarningsScreen() {
 
 const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 12 },
-  tile: { flex: 1, backgroundColor: '#E8F5EE', borderRadius: 12, padding: 14, gap: 2 },
+  tile: { flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 14, gap: 2 },
   big: { fontSize: 26, fontWeight: '800', color: colors.ink },
   section: { fontSize: 17, fontWeight: '700', color: colors.ink, marginTop: 8 },
   row: {

@@ -177,7 +177,7 @@ export function WalletScreen() {
 }
 
 const styles = StyleSheet.create({
-  balance: { backgroundColor: '#E8F5EE', borderRadius: 12, padding: 16, gap: 2 },
+  balance: { backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 16, gap: 2 },
   amount: { fontSize: 34, fontWeight: '800', color: colors.ink },
   presets: { flexDirection: 'row', gap: 10 },
   preset: {

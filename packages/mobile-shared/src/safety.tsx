@@ -141,5 +141,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     alignSelf: 'flex-start',
   },
-  sosText: { color: '#fff', fontWeight: '800', fontSize: 16, letterSpacing: 1 },
+  sosText: { color: colors.onDanger, fontWeight: '800', fontSize: 16, letterSpacing: 1 },
 });

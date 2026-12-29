@@ -211,6 +211,6 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   bubble: { borderRadius: 12, padding: 12, gap: 4, marginVertical: 4 },
-  mine: { backgroundColor: '#F4F6F9', marginLeft: 32 },
-  support: { backgroundColor: '#E6F4F1', marginRight: 32 },
+  mine: { backgroundColor: colors.mineBubble, marginLeft: 32 },
+  support: { backgroundColor: colors.surfaceAlt, marginRight: 32 },
 });

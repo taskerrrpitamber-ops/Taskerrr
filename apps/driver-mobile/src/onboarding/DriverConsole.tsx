@@ -214,7 +214,7 @@ export function DriverConsole({ profile }: { profile: DriverProfile }) {
               onPress={() => setVehicleId(v.id)}
               style={[styles.chip, vehicleId === v.id && styles.chipOn]}
             >
-              <Text style={[styles.sub, vehicleId === v.id && { color: '#fff' }]}>
+              <Text style={[styles.sub, vehicleId === v.id && { color: colors.onAccent }]}>
                 {v.vehicleType.name} · {v.registrationNumber}
               </Text>
             </Pressable>
@@ -261,5 +261,5 @@ const styles = StyleSheet.create({
   offerTop: { flexDirection: 'row', justifyContent: 'space-between' },
   fare: { fontSize: 26, fontWeight: '800', color: colors.ink },
   countdown: { fontSize: 20, fontWeight: '700', color: colors.danger },
-  ride: { backgroundColor: '#E8F5EE', borderRadius: 12, padding: 16, gap: 4 },
+  ride: { backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 16, gap: 4 },
 });

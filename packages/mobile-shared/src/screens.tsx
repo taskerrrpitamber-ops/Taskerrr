@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { currentLngLat, LocationUnavailableError } from './location.ts';
 import { errorMessage, useSession } from './session.tsx';
-import { Button, colors, ErrorText, Field, Hint, Screen, Title } from './ui.tsx';
+import { Button, colors, ErrorText, Field, Hint, Screen, Title, Wordmark } from './ui.tsx';
 
 /** Entry route: sends the user wherever their session says they belong. */
 export function GateScreen() {
@@ -21,7 +21,7 @@ export function GateScreen() {
   return <Redirect href="/home" />;
 }
 
-export function LoginScreen({ appName }: { appName: string }) {
+export function LoginScreen({ appName, tagline }: { appName: string; tagline?: string }) {
   const session = useSession();
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -43,7 +43,7 @@ export function LoginScreen({ appName }: { appName: string }) {
 
   return (
     <Screen>
-      <Title>{appName}</Title>
+      <Wordmark name={appName} tagline={tagline} />
       {!codeSent ? (
         <>
           <Hint>Enter your mobile number. We'll send you a 6-digit code.</Hint>

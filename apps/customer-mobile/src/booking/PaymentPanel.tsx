@@ -150,6 +150,6 @@ export function PaymentPanel({ ride }: { ride: Ride }) {
 
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 16, gap: 6 },
-  ok: { backgroundColor: '#E8F5EE', borderColor: '#E8F5EE' },
+  ok: { backgroundColor: colors.successBg, borderColor: colors.successBg },
   title: { fontSize: 17, fontWeight: '700', color: colors.ink },
 });

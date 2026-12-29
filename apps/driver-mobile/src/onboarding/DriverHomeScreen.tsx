@@ -227,8 +227,8 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 16, fontWeight: '600', color: colors.ink },
   rowSub: { fontSize: 14, color: colors.muted },
   vehicle: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, gap: 4 },
-  banner: { backgroundColor: '#FFF6E5', borderRadius: 10, padding: 12 },
-  bannerBad: { backgroundColor: '#FDECEC' },
-  bannerGood: { backgroundColor: '#E8F5EE' },
+  banner: { backgroundColor: colors.noticeBg, borderRadius: 10, padding: 12 },
+  bannerBad: { backgroundColor: colors.dangerBg },
+  bannerGood: { backgroundColor: colors.successBg },
   bannerText: { fontSize: 15, color: colors.ink },
 });

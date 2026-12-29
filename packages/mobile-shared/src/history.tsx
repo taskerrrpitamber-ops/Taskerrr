@@ -230,8 +230,8 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.line, marginVertical: 4 },
   starRow: { flexDirection: 'row', gap: 10 },
   star: { fontSize: 34, color: colors.line },
-  starOn: { color: '#F5A524' },
-  stars: { fontSize: 22, color: '#F5A524' },
+  starOn: { color: colors.gold },
+  stars: { fontSize: 22, color: colors.gold },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

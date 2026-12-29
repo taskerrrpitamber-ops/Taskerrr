@@ -164,7 +164,9 @@ export function TripSummary({ ride, onDone }: { ride: Ride; onDone: () => void }
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: completed ? '#E8F5EE' : '#FDECEC' }]}>
+    <View
+      style={[styles.card, { backgroundColor: completed ? colors.successBg : colors.dangerBg }]}
+    >
       <Text style={styles.big}>{completed ? 'Trip complete' : 'Ride cancelled'}</Text>
       {completed ? (
         <>
@@ -205,7 +207,7 @@ export function TripSummary({ ride, onDone }: { ride: Ride; onDone: () => void }
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#F4F6F9', borderRadius: 12, padding: 16, gap: 8 },
+  card: { backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 16, gap: 8 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   big: { fontSize: 20, fontWeight: '700', color: colors.ink },
   fare: { fontSize: 32, fontWeight: '800', color: colors.ink },

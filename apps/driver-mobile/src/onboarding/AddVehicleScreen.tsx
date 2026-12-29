@@ -69,7 +69,7 @@ export function AddVehicleScreen() {
               onPress={() => setTypeCode(t.code)}
               style={[styles.chip, typeCode === t.code && styles.chipOn]}
             >
-              <Text style={[styles.chipText, typeCode === t.code && { color: '#fff' }]}>
+              <Text style={[styles.chipText, typeCode === t.code && { color: colors.onAccent }]}>
                 {t.name}
               </Text>
             </Pressable>

@@ -112,6 +112,11 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   "Using the default since" line in docs/QUESTIONS.md; after any change there, regenerate the PDF with
   `python docs/tools/questions_pdf.py docs/QUESTIONS.md docs/exports/QUESTIONS.pdf` (needs reportlab; the PDF
   itself stays local, `docs/exports/` is git-ignored).
+- Royal class (2026-12-29, owner, Q83/D-086): premium feel everywhere plus a Royal tier (Q84 default); Bike, Auto
+  and Mini cab stay. Mobile apps restyled: one premium palette (navy, gold, ivory) and serif headings in
+  `packages/mobile-shared/src/ui.tsx` (`colors`, `fonts`, `Wordmark`); no hard-coded colours left in the apps.
+  New screens must use these tokens. Next: Royal tier backend, website and admin restyle, then Phase 8 slice A
+  (owner approved Phase 8 schema and fare changes, D-087).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

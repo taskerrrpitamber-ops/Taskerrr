@@ -380,3 +380,17 @@ Answer:
 Default: yes, as written.
 **Using the default since** Phase 7. These numbers are in backend/src/config/limits.ts and the chat module.
 Answer:
+
+## Q. Royal class (2026-12-29)
+
+**Q83 ★ Who Taskerrr is for.** The owner said Taskerrr is an app for the royal class of society. Premium look only, a royal tier, or premium cars only?
+**Answer (2026-12-29):** Premium feel plus a Royal tier. Both apps and the website look and read like a premium brand; Bike, Auto and Mini cab stay, and a new "Royal" tier adds luxury cars with top drivers at higher fares.
+
+**Q84 ★ Royal tier rules.** Which cars and drivers qualify, and what does a Royal booking include?
+Default: a new vehicle type "Royal": premium sedans and SUVs, model year 2021 or newer, each car approved by an admin. Drivers need an average of 4.8 stars or more over at least 50 rated rides, plus admin approval. Royal works for rides, scheduled rides, rentals and Helper. Royal fares are set per zone in admin like every other fare (Q62); the dev seed uses a placeholder.
+Answer:
+
+**Q85 Premium look.** What should "premium" look like?
+Default: deep navy and gold on warm ivory, serif headings with clean body text, calm and polite wording ("Your chauffeur is on the way" for Royal, plain wording elsewhere), and no bright colours except for safety and errors. Works in daylight for drivers.
+Answer:
+

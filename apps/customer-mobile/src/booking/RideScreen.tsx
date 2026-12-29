@@ -222,7 +222,13 @@ const styles = StyleSheet.create({
   plate: { fontSize: 20, fontWeight: '700', letterSpacing: 1, color: colors.ink },
   fare: { fontSize: 34, fontWeight: '800', color: colors.ink },
   sub: { fontSize: 15, color: colors.muted },
-  otp: { backgroundColor: '#FFF6E5', borderRadius: 12, padding: 16, alignItems: 'center', gap: 4 },
+  otp: {
+    backgroundColor: colors.noticeBg,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    gap: 4,
+  },
   otpCode: { fontSize: 40, fontWeight: '800', letterSpacing: 12, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

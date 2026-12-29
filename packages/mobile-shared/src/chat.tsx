@@ -157,8 +157,8 @@ export function ChatView({
 
 const styles = StyleSheet.create({
   bubble: { borderRadius: 12, padding: 10, gap: 4, marginVertical: 4, maxWidth: '85%' },
-  mine: { backgroundColor: '#E6F4F1', alignSelf: 'flex-end' },
-  theirs: { backgroundColor: '#F4F6F9', alignSelf: 'flex-start' },
+  mine: { backgroundColor: colors.mineBubble, alignSelf: 'flex-end' },
+  theirs: { backgroundColor: colors.surfaceAlt, alignSelf: 'flex-start' },
   body: { fontSize: 16, color: colors.ink },
   removed: { fontSize: 15, fontStyle: 'italic', color: colors.muted },
   time: { fontSize: 12, color: colors.muted },
