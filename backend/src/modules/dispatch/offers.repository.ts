@@ -110,13 +110,15 @@ export async function pendingOffersForDriver(db: Db, driverId: string): Promise<
     approx_lat: number;
     pickup_distance_m: number;
     trip_distance_m: number;
+    stop_count: number;
     offered_fare_paise: string;
     payment_method: PaymentMethod;
   }>(sql`
     SELECT rr.id, rr.ride_id, rr.round_no, rr.expires_at,
            round(ST_X(r.pickup_location::geometry)::numeric, 2) AS approx_lng,
            round(ST_Y(r.pickup_location::geometry)::numeric, 2) AS approx_lat,
-           rr.pickup_distance_m, r.estimated_distance_m AS trip_distance_m, rr.offered_fare_paise, r.payment_method
+           rr.pickup_distance_m, r.estimated_distance_m AS trip_distance_m, rr.offered_fare_paise, r.payment_method,
+           (SELECT count(*)::int FROM ride_stops s WHERE s.ride_id = r.id) AS stop_count
     FROM ride_requests rr JOIN rides r ON r.id = rr.ride_id
     WHERE rr.driver_id = ${driverId} AND rr.status = 'PENDING' AND rr.expires_at > NOW()
     ORDER BY rr.sent_at`);
@@ -128,6 +130,7 @@ export async function pendingOffersForDriver(db: Db, driverId: string): Promise<
     approxPickup: { lng: Number(r.approx_lng), lat: Number(r.approx_lat) },
     pickupDistanceMeters: r.pickup_distance_m,
     tripDistanceMeters: r.trip_distance_m,
+    stopCount: r.stop_count,
     offeredFarePaise: Number(r.offered_fare_paise),
     paymentMethod: r.payment_method,
   }));

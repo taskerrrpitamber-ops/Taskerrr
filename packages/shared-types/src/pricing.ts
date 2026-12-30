@@ -20,6 +20,8 @@ export interface QuoteOption {
   fare: FareBreakdown;
   discountPaise: number;
   totalPaise: number;
+  /** Charged per minute of waiting at a stop after the free minutes (Q56). Same as the fare rule's time rate. */
+  waitingPerMinutePaise: number;
 }
 
 export interface CouponResult {
@@ -37,4 +39,8 @@ export interface Quote {
   durationSeconds: number;
   options: QuoteOption[];
   coupon: CouponResult | null;
+  /** Stops between pickup and drop (0–3, Q56). Distance and time cover the whole route through them. */
+  stopCount: number;
+  /** Free waiting per stop before the per-minute charge (Q56). */
+  freeWaitingMinutesPerStop: number;
 }

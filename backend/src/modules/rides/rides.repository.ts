@@ -4,6 +4,7 @@ import type {
   PaymentMethod,
   Ride,
   RideStatus,
+  RideStop,
   ServiceType,
 } from '@taskerrr/shared-types';
 import type { Db } from '../../db/client.ts';
@@ -23,6 +24,7 @@ type RideRowSql = {
   drop_lng: number;
   drop_lat: number;
   drop_address: string | null;
+  stops: (Omit<RideStop, 'lng' | 'lat'> & { lng: number | string; lat: number | string })[];
   estimated_distance_m: number;
   estimated_duration_s: number;
   fare_breakdown: FareBreakdown;
@@ -74,6 +76,10 @@ const SELECT_RIDE = sql`
          r.service_type, vt.code AS vehicle_type_code,
          ST_X(r.pickup_location::geometry) AS pickup_lng, ST_Y(r.pickup_location::geometry) AS pickup_lat, r.pickup_address,
          ST_X(r.drop_location::geometry) AS drop_lng, ST_Y(r.drop_location::geometry) AS drop_lat, r.drop_address,
+         COALESCE((SELECT json_agg(json_build_object(
+             'seq', s.seq, 'type', s.stop_type, 'lng', ST_X(s.location::geometry), 'lat', ST_Y(s.location::geometry),
+             'address', s.address, 'status', s.status, 'arrivedAt', s.arrived_at, 'departedAt', s.departed_at)
+             ORDER BY s.seq) FROM ride_stops s WHERE s.ride_id = r.id), '[]'::json) AS stops,
          r.estimated_distance_m, r.estimated_duration_s, r.fare_breakdown, r.estimated_fare_paise, r.discount_paise,
          r.coupon_id, r.payment_method, r.search_round,
          du.full_name AS driver_full_name, d.average_rating AS driver_average_rating,
@@ -107,6 +113,16 @@ function toRecord(r: RideRowSql): RideRecord {
       serviceType: r.service_type,
       vehicleTypeCode: r.vehicle_type_code,
       pickup: { lng: Number(r.pickup_lng), lat: Number(r.pickup_lat), address: r.pickup_address },
+      stops: r.stops.map((s) => ({
+        seq: s.seq,
+        type: s.type,
+        lng: Number(s.lng),
+        lat: Number(s.lat),
+        address: s.address,
+        status: s.status,
+        arrivedAt: s.arrivedAt ? new Date(s.arrivedAt).toISOString() : null,
+        departedAt: s.departedAt ? new Date(s.departedAt).toISOString() : null,
+      })),
       drop: { lng: Number(r.drop_lng), lat: Number(r.drop_lat), address: r.drop_address },
       estimatedDistanceMeters: r.estimated_distance_m,
       estimatedDurationSeconds: r.estimated_duration_s,
@@ -284,6 +300,19 @@ export async function insertRequestedRide(db: Db, r: NewRide): Promise<string> {
             ${r.scheduledAt ? 'SCHEDULED' : 'REQUESTED'}, ${r.scheduledAt?.toISOString() ?? null}, ${r.paymentMethod}, ${r.idempotencyKey})
     RETURNING id`);
   return (rows[0] as { id: string }).id;
+}
+
+/** The stops between pickup and drop, in order, inserted with their ride (lock order B1: rides → ride_stops). */
+export async function insertRideStops(
+  db: Db,
+  rideId: string,
+  stops: readonly { lng: number; lat: number; address: string | null }[],
+): Promise<void> {
+  for (const [i, s] of stops.entries()) {
+    await db.execute(sql`
+      INSERT INTO ride_stops (ride_id, seq, stop_type, location, address)
+      VALUES (${rideId}, ${i + 1}, 'STOP', ST_SetSRID(ST_MakePoint(${s.lng}, ${s.lat}), 4326)::geography, ${s.address})`);
+  }
 }
 
 // ---- coupons at booking (lock order B1: users → rides → coupons) ----

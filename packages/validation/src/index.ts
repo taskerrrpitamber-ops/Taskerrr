@@ -165,9 +165,16 @@ export const couponCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{3,30}$/, 'Coupon codes are 3–30 letters or digits');
 
+/** Q56 default: at most 3 stops between pickup and drop. */
+export const MAX_RIDE_STOPS = 3;
+
 export const quoteRequestSchema = z.object({
   pickup: lngLatSchema,
   drop: lngLatSchema,
+  stops: z
+    .array(lngLatSchema.extend({ address: z.string().trim().min(1).max(300).optional() }))
+    .max(MAX_RIDE_STOPS, `Add at most ${MAX_RIDE_STOPS} stops`)
+    .optional(),
   couponCode: couponCodeSchema.optional(),
 });
 

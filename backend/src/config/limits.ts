@@ -112,6 +112,8 @@ export const LIMITS = {
     giveUpAfterSec: 10 * 60,
     batchSize: 100,
   },
+  /** Multi-stop (Q56 default): up to 3 stops (MAX_RIDE_STOPS in validation), 3 free waiting minutes at each. */
+  stops: { freeWaitingSec: 3 * 60 },
   /** Royal tier (Q84 default): which cars and drivers qualify. */
   royal: { vehicleTypeCode: 'ROYAL', minModelYear: 2021, minDriverRating: 4.8, minRatedRides: 50 },
   /** Loop rules B4: outgoing provider calls. */

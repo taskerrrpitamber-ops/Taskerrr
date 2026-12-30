@@ -240,6 +240,7 @@ Answer:
 Answer:
 
 **Q56 Multi-stop.** Default: up to 3 stops between pickup and drop, 3 free waiting minutes per stop, then per-minute charges. (This changes Q15's "no waiting charges" for multi-stop only.)
+**Using the default since** Phase 8 slice B1. Up to 3 stops, each inside a served area; the fare covers the whole route through them. The waiting rate per minute is the fare rule's time rate (no separate waiting rate yet). Waiting is charged from slice B2.
 Answer:
 
 **Q57 Booking for someone else.** Default: the passenger gets an SMS with the tracking link and ride OTP and doesn't need an account. The booker pays online, or the passenger pays cash.

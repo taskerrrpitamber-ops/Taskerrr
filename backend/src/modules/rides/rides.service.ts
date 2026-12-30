@@ -134,6 +134,15 @@ export function createRidesService(deps: {
             idempotencyKey,
             scheduledAt,
           });
+          await repo.insertRideStops(
+            tx,
+            id,
+            (quote.stops ?? []).map((s) => ({
+              lng: s.lng,
+              lat: s.lat,
+              address: s.address ?? null,
+            })),
+          );
           await recordCreation(tx, id, scheduledAt ? 'SCHEDULED' : 'REQUESTED', {
             kind: 'CUSTOMER',
             userId,

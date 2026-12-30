@@ -130,7 +130,12 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   customer cancel. Worker job `scheduled-rides` (every minute, `rides/scheduled.service.ts`) starts the search 15 min
   before; waits while the customer is on another ride; cancels (SYSTEM) 10 min after the time (Q86 default, D-088).
   Watchdog now times a search from its last SEARCHING entry; no-show only 5 min after the booked time. Committed
-  and pushed. Next: slice B (multi-stop), slice C (book for someone else), slice D (screens).
+  and pushed (5af087c, CI green).
+- Phase 8 slice B1 done (2026-12-30): multi-stop quotes and booking (migration 0016 `ride_stops`, stops between pickup
+  and drop only, seq 1..n). Quote takes up to 3 `stops`, each in a served area, priced over all legs; quote shows
+  `stopCount`, free waiting minutes and each option's waiting rate (fare rule time rate, Q56). Ride has `stops`;
+  driver offers show `stopCount`. Committed and pushed. Next: B2 (driver arrives/leaves each stop, waiting charge at
+  completion), B3 (`service_area_vehicle_types`), slice C (book for someone else), slice D (screens).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

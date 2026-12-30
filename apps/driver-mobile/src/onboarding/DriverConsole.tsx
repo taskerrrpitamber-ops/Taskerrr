@@ -59,6 +59,9 @@ function OfferCard({
       </View>
       <Text style={styles.sub}>
         Pickup {km(offer.pickupDistanceMeters)} away · trip {km(offer.tripDistanceMeters)} ·{' '}
+        {offer.stopCount > 0
+          ? `${offer.stopCount} ${offer.stopCount === 1 ? 'stop' : 'stops'} · `
+          : ''}
         {offer.paymentMethod === 'CASH' ? 'Cash' : 'Online'}
       </Text>
       <View style={styles.row}>

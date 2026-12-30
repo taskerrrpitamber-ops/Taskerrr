@@ -7,7 +7,7 @@ import { LIMITS } from '../../config/limits.ts';
 import { dbOf } from '../../db/client.ts';
 import { AppError } from '../../shared/errors.ts';
 import { consumeRateLimit } from '../../shared/rate-limit.ts';
-import type { MapsProvider } from '../maps/maps.ts';
+import type { MapsProvider, RouteEstimate } from '../maps/maps.ts';
 import { calculateFare, couponDiscount } from './fare.ts';
 import * as repo from './pricing.repository.ts';
 
@@ -17,10 +17,16 @@ export interface StoredQuote extends Quote {
   serviceAreaId: string;
   pickup: LngLat;
   drop: LngLat;
+  /** Stops between pickup and drop, in order (Q56). */
+  stops: QuoteStop[];
   couponId: string | null;
   /** Fare rule id per vehicle type id, so the ride records exactly which rule priced it. */
   fareRuleIds: Record<string, string>;
   createdAt: string;
+}
+
+export interface QuoteStop extends LngLat {
+  address?: string | undefined;
 }
 
 const quoteKey = (id: string) => `quote:${id}`;
@@ -55,7 +61,12 @@ export function createQuotesService({
   return {
     async createQuote(
       userId: string,
-      input: { pickup: LngLat; drop: LngLat; couponCode?: string | undefined },
+      input: {
+        pickup: LngLat;
+        drop: LngLat;
+        stops?: QuoteStop[] | undefined;
+        couponCode?: string | undefined;
+      },
       serviceType: ServiceType = 'RIDE',
     ): Promise<Quote> {
       const { perUserPerMinute } = LIMITS.quotes;
@@ -70,11 +81,25 @@ export function createQuotesService({
       if (!(await repo.findServiceAreaAt(db, input.drop.lng, input.drop.lat))) {
         throw new AppError('OUT_OF_SERVICE_AREA', 'This drop point is outside the area we serve');
       }
+      const stops = input.stops ?? [];
+      for (const [i, stop] of stops.entries()) {
+        if (!(await repo.findServiceAreaAt(db, stop.lng, stop.lat)))
+          throw new AppError('OUT_OF_SERVICE_AREA', `Stop ${i + 1} is outside the area we serve`, {
+            stop: i + 1,
+          });
+      }
       const rules = await repo.activeFareRules(db, area.id, serviceType);
       if (rules.length === 0)
         throw new AppError('OUT_OF_SERVICE_AREA', 'No vehicles are available in this area yet');
 
-      const route = await maps.route(input.pickup, input.drop);
+      // One leg per pair of points, in order (at most 4 legs with 3 stops): the fare covers the whole route.
+      const points = [input.pickup, ...stops, input.drop];
+      const route: RouteEstimate = { distanceMeters: 0, durationSeconds: 0 };
+      for (let i = 1; i < points.length; i++) {
+        const leg = await maps.route(points[i - 1] as LngLat, points[i] as LngLat);
+        route.distanceMeters += leg.distanceMeters;
+        route.durationSeconds += leg.durationSeconds;
+      }
       const coupon = input.couponCode ? await checkCoupon(input.couponCode, userId) : null;
 
       let couponResult = coupon?.result ?? null;
@@ -92,6 +117,7 @@ export function createQuotesService({
           fare,
           discountPaise,
           totalPaise: fare.farePaise - discountPaise,
+          waitingPerMinutePaise: rule.perMinutePaise,
         };
       });
       if (coupon?.coupon && options.every((o) => o.discountPaise === 0)) {
@@ -110,6 +136,8 @@ export function createQuotesService({
         durationSeconds: route.durationSeconds,
         options,
         coupon: couponResult,
+        stopCount: stops.length,
+        freeWaitingMinutesPerStop: LIMITS.stops.freeWaitingSec / 60,
       };
       const stored: StoredQuote = {
         ...quote,
@@ -117,6 +145,7 @@ export function createQuotesService({
         serviceAreaId: area.id,
         pickup: input.pickup,
         drop: input.drop,
+        stops: stops.map((s) => ({ lng: s.lng, lat: s.lat, address: s.address })),
         couponId: couponResult?.valid && coupon?.coupon ? coupon.coupon.id : null,
         fareRuleIds: Object.fromEntries(rules.map((r) => [r.vehicleTypeId, r.fareRuleId])),
         createdAt: new Date().toISOString(),

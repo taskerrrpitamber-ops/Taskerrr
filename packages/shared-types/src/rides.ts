@@ -1,5 +1,5 @@
 import type { RideStatus } from './ride-status.ts';
-import type { ServiceType } from './statuses.ts';
+import type { RideStopStatus, RideStopType, ServiceType } from './statuses.ts';
 import type { FareBreakdown } from './pricing.ts';
 
 // Phase 4 booking contracts (IMPLEMENTATION_PLAN.md §5.1–5.3, APP_PERMISSIONS.md §5–6).
@@ -18,6 +18,18 @@ export interface RidePlace {
   lng: number;
   lat: number;
   address: string | null;
+}
+
+/** A stop between pickup and drop, in order (seq 1 = first). */
+export interface RideStop {
+  seq: number;
+  type: RideStopType;
+  lng: number;
+  lat: number;
+  address: string | null;
+  status: RideStopStatus;
+  arrivedAt: string | null;
+  departedAt: string | null;
 }
 
 /** What the customer sees about the assigned driver (APP_PERMISSIONS.md §6). */
@@ -42,6 +54,8 @@ export interface Ride {
   serviceType: ServiceType;
   vehicleTypeCode: string;
   pickup: RidePlace;
+  /** Stops between pickup and drop, in order; empty for a direct ride. */
+  stops: RideStop[];
   drop: RidePlace;
   estimatedDistanceMeters: number;
   estimatedDurationSeconds: number;
@@ -79,6 +93,8 @@ export interface RideOffer {
   approxPickup: { lng: number; lat: number };
   pickupDistanceMeters: number;
   tripDistanceMeters: number;
+  /** Stops between pickup and drop (exact places come after accepting). */
+  stopCount: number;
   offeredFarePaise: number;
   paymentMethod: PaymentMethod;
 }

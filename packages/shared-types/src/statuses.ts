@@ -42,6 +42,13 @@ export const TASK_STATUSES = [
 ] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
+/** Stops of a multi-stop booking (V1_SERVICES.md §3). PICKUP, DROP and TASK are for later services. */
+export const RIDE_STOP_TYPES = ['PICKUP', 'STOP', 'DROP', 'TASK'] as const;
+export type RideStopType = (typeof RIDE_STOP_TYPES)[number];
+
+export const RIDE_STOP_STATUSES = ['PENDING', 'ARRIVED', 'DONE', 'SKIPPED'] as const;
+export type RideStopStatus = (typeof RIDE_STOP_STATUSES)[number];
+
 export const GENDERS = ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'] as const;
 export type Gender = (typeof GENDERS)[number];
 

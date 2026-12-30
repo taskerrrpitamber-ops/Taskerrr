@@ -16,6 +16,8 @@ function publicQuote(stored: StoredQuote): Quote {
     durationSeconds,
     options,
     coupon,
+    stopCount,
+    freeWaitingMinutesPerStop,
   } = stored;
   return {
     quoteId,
@@ -25,6 +27,8 @@ function publicQuote(stored: StoredQuote): Quote {
     durationSeconds,
     options,
     coupon,
+    stopCount,
+    freeWaitingMinutesPerStop,
   };
 }
 
