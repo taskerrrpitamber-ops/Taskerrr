@@ -100,6 +100,18 @@ export const LIMITS = {
     maxMessagesPerConversation: 500,
     sendPerMinute: 20,
   },
+  /**
+   * Scheduled bookings (V1_SERVICES.md §2, Q55 default): 30 minutes to 7 days ahead, at most 3 upcoming, the search
+   * starts 15 minutes before. A booking still not started 10 minutes after its time is cancelled (Q86).
+   */
+  scheduled: {
+    minLeadSec: 30 * 60,
+    maxLeadSec: 7 * 24 * 3600,
+    maxUpcomingPerCustomer: 3,
+    searchLeadSec: 15 * 60,
+    giveUpAfterSec: 10 * 60,
+    batchSize: 100,
+  },
   /** Royal tier (Q84 default): which cars and drivers qualify. */
   royal: { vehicleTypeCode: 'ROYAL', minModelYear: 2021, minDriverRating: 4.8, minRatedRides: 50 },
   /** Loop rules B4: outgoing provider calls. */

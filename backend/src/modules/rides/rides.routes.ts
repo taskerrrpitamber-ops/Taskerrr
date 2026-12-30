@@ -42,6 +42,11 @@ export function rideRoutes(rides: RidesService, trip: TripService, tokens: Token
     res.json({ ride: await rides.activeRide(requireAuth(req).userId) });
   });
 
+  // Upcoming bookings (Phase 8). Before '/:id' so "scheduled" isn't read as a ride id.
+  router.get('/scheduled', authorize('ride:read_own'), async (req, res) => {
+    res.json({ items: await rides.scheduledRides(requireAuth(req).userId) });
+  });
+
   router.get('/:id', authorize('ride:read_own'), async (req, res) => {
     const auth = requireAuth(req);
     res.json(await rides.getRideFor(auth.userId, auth.roles, idParam(req.params.id)));

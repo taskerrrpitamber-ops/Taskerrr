@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 import type { Pool } from 'pg';
 import type { PaymentMethod, Ride, Role } from '@taskerrr/shared-types';
+import { LIMITS } from '../../config/limits.ts';
 import { dbOf } from '../../db/client.ts';
 import { AppError } from '../../shared/errors.ts';
 import { isUniqueViolation, pgConstraint } from '../../shared/pg-errors.ts';
@@ -35,6 +36,23 @@ export interface BookInput {
   paymentMethod: PaymentMethod;
   pickupAddress?: string | undefined;
   dropAddress?: string | undefined;
+  /** ISO time: book for later (Phase 8, Q55). */
+  scheduledAt?: string | undefined;
+}
+
+/** Q55 default: from 30 minutes to 7 days ahead, by the server's clock. */
+function scheduledTimeOf(value: string, now = Date.now()): Date {
+  const at = new Date(value);
+  const lead = (at.getTime() - now) / 1000;
+  const { minLeadSec, maxLeadSec } = LIMITS.scheduled;
+  if (!(lead >= minLeadSec && lead <= maxLeadSec)) {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      `Pick a time between ${minLeadSec / 60} minutes and ${maxLeadSec / 86400} days from now`,
+      { field: 'scheduledAt' },
+    );
+  }
+  return at;
 }
 
 export function createRidesService(deps: {
@@ -50,6 +68,7 @@ export function createRidesService(deps: {
     /**
      * Plan §5.2 step 2. Idempotent per (customer, Idempotency-Key): a repeat returns the first ride.
      * Insert REQUESTED and move to SEARCHING round 1 in ONE transaction; dispatch starts after commit (R-31).
+     * With `scheduledAt` the ride is inserted as SCHEDULED instead, and the worker starts its search later.
      */
     async book(
       userId: string,
@@ -64,6 +83,7 @@ export function createRidesService(deps: {
       const fareRuleId = quote.fareRuleIds[input.vehicleTypeId];
       if (!option || !fareRuleId)
         throw new AppError('VALIDATION_FAILED', 'This vehicle type is not part of the quote');
+      const scheduledAt = input.scheduledAt ? scheduledTimeOf(input.scheduledAt) : null;
 
       const user = await findActiveUser(db, userId);
       if (!user) throw new AppError('UNAUTHENTICATED', 'Please log in again');
@@ -79,7 +99,7 @@ export function createRidesService(deps: {
           { rideId: unpaid },
         );
       const asDriver = await findDriverForDispatch(db, userId);
-      if (asDriver && asDriver.availabilityStatus !== 'OFFLINE') {
+      if (!scheduledAt && asDriver && asDriver.availabilityStatus !== 'OFFLINE') {
         throw new AppError('CONFLICT', 'Go offline as a driver before booking a ride for yourself');
       }
 
@@ -88,6 +108,15 @@ export function createRidesService(deps: {
         rideId = await withTransaction(pool, async (client) => {
           const tx = dbOf(client);
           await lockActiveUser(tx, userId); // lock order B1: users → rides → coupons
+          if (
+            scheduledAt &&
+            (await repo.countScheduledRides(tx, userId)) >= LIMITS.scheduled.maxUpcomingPerCustomer
+          ) {
+            throw new AppError(
+              'LIMIT_REACHED',
+              `You can have at most ${LIMITS.scheduled.maxUpcomingPerCustomer} upcoming bookings`,
+            );
+          }
           const id = await repo.insertRequestedRide(tx, {
             customerId: userId,
             vehicleTypeId: input.vehicleTypeId,
@@ -103,8 +132,12 @@ export function createRidesService(deps: {
             couponId: option.discountPaise > 0 ? quote.couponId : null,
             paymentMethod: input.paymentMethod,
             idempotencyKey,
+            scheduledAt,
           });
-          await recordCreation(tx, id, 'REQUESTED', { kind: 'CUSTOMER', userId });
+          await recordCreation(tx, id, scheduledAt ? 'SCHEDULED' : 'REQUESTED', {
+            kind: 'CUSTOMER',
+            userId,
+          });
           if (option.discountPaise > 0 && quote.couponId) {
             if (!(await repo.redeemCoupon(tx, quote.couponId, userId, id, option.discountPaise))) {
               throw new AppError(
@@ -113,6 +146,7 @@ export function createRidesService(deps: {
               );
             }
           }
+          if (scheduledAt) return id; // the worker starts the search (scheduled.service.ts)
           await transitionRide(tx, {
             rideId: id,
             from: ['REQUESTED'],
@@ -139,7 +173,7 @@ export function createRidesService(deps: {
       await redis.del(`quote:${input.quoteId}`).catch(() => undefined);
       const record = await repo.findRide(db, rideId);
       if (!record) throw new AppError('INTERNAL', 'Ride vanished after booking');
-      events.rideSearching?.(rideId);
+      if (!scheduledAt) events.rideSearching?.(rideId);
       events.rideChanged?.({
         ride: record.ride,
         customerId: userId,
@@ -158,7 +192,14 @@ export function createRidesService(deps: {
         const tx = dbOf(client);
         const changed = await transitionRide(tx, {
           rideId,
-          from: ['REQUESTED', 'SEARCHING', 'ACCEPTED', 'DRIVER_ARRIVING', 'DRIVER_ARRIVED'],
+          from: [
+            'SCHEDULED',
+            'REQUESTED',
+            'SEARCHING',
+            'ACCEPTED',
+            'DRIVER_ARRIVING',
+            'DRIVER_ARRIVED',
+          ],
           to: 'CANCELLED',
           actor: { kind: 'CUSTOMER', userId },
           reason,
@@ -194,6 +235,11 @@ export function createRidesService(deps: {
 
     async activeRide(userId: string): Promise<Ride | null> {
       return (await repo.findActiveRideForCustomer(db, userId))?.ride ?? null;
+    },
+
+    /** The customer's upcoming bookings, soonest first. */
+    async scheduledRides(userId: string): Promise<Ride[]> {
+      return (await repo.findScheduledRidesForCustomer(db, userId)).map((r) => r.ride);
     },
   };
 }

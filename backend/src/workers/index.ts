@@ -11,6 +11,7 @@ import { createPaymentsService } from '../modules/payments/payments.service.ts';
 import { createNotificationsService } from '../modules/notifications/notifications.service.ts';
 import { createPushProvider } from '../modules/notifications/push.ts';
 import { createPresenceService } from '../modules/presence/presence.service.ts';
+import { createScheduledRidesStarter } from '../modules/rides/scheduled.service.ts';
 import { createRealtimePublisher } from '../realtime/publisher.ts';
 import { createRideEvents } from '../realtime/ride-events.ts';
 import { createLogger } from '../shared/logger.ts';
@@ -73,6 +74,11 @@ await maintenance.upsertJobScheduler(
 );
 await maintenance.upsertJobScheduler('ride-watchdog', { every: 60_000 }, { name: 'ride-watchdog' });
 await maintenance.upsertJobScheduler(
+  'scheduled-rides',
+  { every: 60_000 },
+  { name: 'scheduled-rides' },
+);
+await maintenance.upsertJobScheduler(
   'payment-reconcile',
   { every: 60_000 },
   { name: 'payment-reconcile' },
@@ -84,6 +90,7 @@ const payments = createPaymentsService({
   onRidePaid: (p) => notifications.paymentReceived(p),
 });
 const presence = createPresenceService({ pool, redis, publisher });
+const scheduledRides = createScheduledRidesStarter({ pool, events, log });
 
 const maintenanceWorker = new Worker(
   MAINTENANCE,
@@ -91,6 +98,7 @@ const maintenanceWorker = new Worker(
     if (job.name === 'document-expiry') return { expired: await expireDocuments(pool) };
     if (job.name === 'presence-sweep') return presence.sweep(log);
     if (job.name === 'ride-watchdog') return (dispatcher as Dispatcher).watchdog();
+    if (job.name === 'scheduled-rides') return scheduledRides.startDue();
     if (job.name === 'payment-reconcile') return payments.reconcile();
     throw new Error(`Unknown job ${job.name}`);
   },

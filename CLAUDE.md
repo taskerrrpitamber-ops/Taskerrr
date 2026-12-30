@@ -124,7 +124,13 @@ It has a customer app and a driver app (React Native + Expo), a customer website
 - Premium look for the web apps (2026-12-29): the same palette as Tailwind theme tokens in each app's
   `globals.css` (navy, champagne, gold, ivory, serif headings; mirrors mobile-shared `colors`), wordmarks on the
   website home, trip-tracking page and admin sign-in/header. Checked with headless Chrome screenshots.
-  Committed and pushed. Next: Phase 8 slice A (scheduled bookings).
+  Committed and pushed (4a1a9e7, CI green).
+- Phase 8 slice A done (2026-12-30, backend): scheduled bookings (migration 0015 `rides.scheduled_at`). Book with
+  `scheduledAt` (30 min–7 days ahead, max 3 upcoming under the users row lock) → SCHEDULED; `GET /rides/scheduled`;
+  customer cancel. Worker job `scheduled-rides` (every minute, `rides/scheduled.service.ts`) starts the search 15 min
+  before; waits while the customer is on another ride; cancels (SYSTEM) 10 min after the time (Q86 default, D-088).
+  Watchdog now times a search from its last SEARCHING entry; no-show only 5 min after the booked time. Committed
+  and pushed. Next: slice B (multi-stop), slice C (book for someone else), slice D (screens).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

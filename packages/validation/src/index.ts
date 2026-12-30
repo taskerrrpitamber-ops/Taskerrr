@@ -179,6 +179,8 @@ export const bookRideSchema = z.object({
   paymentMethod: z.enum(BOOKABLE_PAYMENT_METHODS),
   pickupAddress: z.string().trim().min(1).max(300).optional(),
   dropAddress: z.string().trim().min(1).max(300).optional(),
+  /** Book for later (Phase 8). The server checks the allowed window against its own clock. */
+  scheduledAt: z.iso.datetime({ offset: true }).optional(),
 });
 
 export const cancelRideSchema = z.object({ reason: z.string().trim().min(3).max(300) });

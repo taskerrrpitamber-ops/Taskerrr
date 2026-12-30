@@ -58,6 +58,13 @@ export const RIDE_TRANSITIONS: readonly RideTransition[] = [
   { from: 'SCHEDULED', to: 'SEARCHING', actors: ['SYSTEM'], guard: 'at scheduled_at - 15 min' },
   { from: 'SCHEDULED', to: 'CANCELLED', actors: ['CUSTOMER', 'ADMIN'] },
   {
+    from: 'SCHEDULED',
+    to: 'CANCELLED',
+    actors: ['SYSTEM'],
+    guard:
+      'still not started 10 min after scheduled_at (customer on another ride, or the worker was down)',
+  },
+  {
     from: 'REQUESTED',
     to: 'SEARCHING',
     actors: ['SYSTEM'],

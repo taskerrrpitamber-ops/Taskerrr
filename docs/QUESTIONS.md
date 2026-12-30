@@ -236,6 +236,7 @@ Answer:
 ## G. Scheduled, multi-stop, someone else, rentals, parcels (design: [V1_SERVICES.md](V1_SERVICES.md) §2–6)
 
 **Q55 Scheduled bookings.** Default: 30 minutes to 7 days ahead, at most 3 upcoming per customer, driver search starts 15 minutes before, NO_DRIVER_FOUND if nobody accepts by 10 minutes after the time.
+**Using the default since** Phase 8 slice A. 30 minutes to 7 days ahead, at most 3 upcoming, search starts 15 minutes before (worker, every minute). Not yet: searching until 10 minutes after the time; today the normal search runs once (about 1 minute), see Q86.
 Answer:
 
 **Q56 Multi-stop.** Default: up to 3 stops between pickup and drop, 3 free waiting minutes per stop, then per-minute charges. (This changes Q15's "no waiting charges" for multi-stop only.)
@@ -395,3 +396,9 @@ Answer:
 Default: deep navy and gold on warm ivory, serif headings with clean body text, calm and polite wording ("Your chauffeur is on the way" for Royal, plain wording elsewhere), and no bright colours except for safety and errors. Works in daylight for drivers.
 Answer:
 
+## R. From Phase 8 (2026-12-30)
+
+**Q86 ★ How long to search for a scheduled ride.** Q55 says "NO_DRIVER_FOUND if nobody accepts by 10 minutes after the time", but the loop rules allow one search of 3 rounds (about 1 minute) and end any search after 3 minutes. So a scheduled ride that finds nobody at 15 minutes before is told "no driver" about 14 minutes early. Options: (a) keep one normal search; the customer is told at once and can rebook; (b) run up to 3 normal searches at 15, 10 and 5 minutes before (changes the dispatch numbers in the loop rules); (c) keep searching until 10 minutes after the time (needs a longer watchdog limit for scheduled rides).
+Default: (a), one normal search starting 15 minutes before. A booking that still hasn't started 10 minutes after its time (for example, the customer was on another ride) is cancelled with a message, and its coupon is returned.
+**Using the default since** Phase 8 slice A. In backend/src/modules/rides/scheduled.service.ts and LIMITS.scheduled.
+Answer:

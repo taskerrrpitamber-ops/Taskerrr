@@ -323,12 +323,16 @@ export function createTripService(deps: {
               cancelled_at: sql`NOW()`,
               cancellation_reason: 'The customer did not come to the pickup',
             },
-            where: sql`driver_id = ${driver.id} AND arrived_at <= NOW() - make_interval(secs => ${T.noShowWaitSec})`,
+            // A driver who arrives early for a booking waits until 5 minutes past the booked time.
+            where: sql`driver_id = ${driver.id}
+              AND GREATEST(arrived_at, COALESCE(scheduled_at, arrived_at)) <= NOW() - make_interval(secs => ${T.noShowWaitSec})`,
           });
           if (!done)
             throw new AppError(
               'INVALID_STATE',
-              `Wait ${T.noShowWaitSec / 60} minutes at the pickup before marking a no-show`,
+              record.ride.scheduledAt
+                ? `Wait until ${T.noShowWaitSec / 60} minutes after the booked time before marking a no-show`
+                : `Wait ${T.noShowWaitSec / 60} minutes at the pickup before marking a no-show`,
             );
           await setAvailability(tx, driver.id, 'AVAILABLE', 'BUSY');
           if (record.couponId) await repo.releaseCoupon(tx, record.couponId, rideId);

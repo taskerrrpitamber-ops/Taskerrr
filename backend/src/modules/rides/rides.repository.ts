@@ -40,6 +40,7 @@ type RideRowSql = {
   vehicle_color: string | null;
   vehicle_registration: string | null;
   requested_at: Date;
+  scheduled_at: Date | null;
   accepted_at: Date | null;
   cancelled_at: Date | null;
   cancellation_reason: string | null;
@@ -78,7 +79,7 @@ const SELECT_RIDE = sql`
          du.full_name AS driver_full_name, d.average_rating AS driver_average_rating,
          (EXTRACT(EPOCH FROM r.requested_at) * 1000000)::bigint AS requested_at_us, avt.name AS vehicle_type_name, v.brand AS vehicle_brand, v.model AS vehicle_model,
          v.color AS vehicle_color, v.registration_number AS vehicle_registration,
-         r.requested_at, r.accepted_at, r.cancelled_at, r.cancellation_reason,
+         r.requested_at, r.scheduled_at, r.accepted_at, r.cancelled_at, r.cancellation_reason,
          r.arrived_at, r.started_at, r.completed_at, r.final_fare_paise, r.final_fare_breakdown,
          r.actual_distance_m, r.actual_duration_s, r.reassignment_count, r.otp_version, r.fare_rule_id
   FROM rides r
@@ -133,6 +134,7 @@ function toRecord(r: RideRowSql): RideRecord {
             }
           : null,
       requestedAt: new Date(r.requested_at).toISOString(),
+      scheduledAt: iso(r.scheduled_at),
       acceptedAt: iso(r.accepted_at),
       arrivedAt: iso(r.arrived_at),
       startedAt: iso(r.started_at),
@@ -203,6 +205,51 @@ export async function findActiveRideForCustomer(
   return rows[0] ? toRecord(rows[0]) : undefined;
 }
 
+/** A customer's upcoming bookings, soonest first (at most LIMITS.scheduled.maxUpcomingPerCustomer exist). */
+export async function findScheduledRidesForCustomer(
+  db: Db,
+  customerId: string,
+): Promise<RideRecord[]> {
+  const { rows } = await db.execute<RideRowSql>(sql`${SELECT_RIDE}
+    WHERE r.customer_id = ${customerId} AND r.ride_status = 'SCHEDULED'
+    ORDER BY r.scheduled_at, r.id`);
+  return rows.map(toRecord);
+}
+
+/** Call with the customer's users row locked, so two bookings at once can't both pass the limit. */
+export async function countScheduledRides(db: Db, customerId: string): Promise<number> {
+  const { rows } = await db.execute<{ n: number }>(sql`
+    SELECT count(*)::int AS n FROM rides WHERE customer_id = ${customerId} AND ride_status = 'SCHEDULED'`);
+  return rows[0]?.n ?? 0;
+}
+
+/**
+ * Bookings whose search should have started by now, soonest first. `overdue`: already past the give-up point
+ * (scheduled_at + giveUpAfterSec), so they are cancelled instead of searched.
+ */
+export async function findDueScheduledRides(
+  db: Db,
+  window: { searchLeadSec: number; giveUpAfterSec: number; limit: number },
+): Promise<{ id: string; customerId: string; couponId: string | null; overdue: boolean }[]> {
+  const { rows } = await db.execute<{
+    id: string;
+    customer_id: string;
+    coupon_id: string | null;
+    overdue: boolean;
+  }>(sql`
+    SELECT id, customer_id, coupon_id,
+           scheduled_at <= NOW() - make_interval(secs => ${window.giveUpAfterSec}) AS overdue
+    FROM rides
+    WHERE ride_status = 'SCHEDULED' AND scheduled_at <= NOW() + make_interval(secs => ${window.searchLeadSec})
+    ORDER BY scheduled_at, id LIMIT ${window.limit}`);
+  return rows.map((r) => ({
+    id: r.id,
+    customerId: r.customer_id,
+    couponId: r.coupon_id,
+    overdue: r.overdue,
+  }));
+}
+
 export interface NewRide {
   customerId: string;
   vehicleTypeId: string;
@@ -218,6 +265,8 @@ export interface NewRide {
   couponId: string | null;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
+  /** Set: the ride is inserted as SCHEDULED for this time. Unset: REQUESTED, to search now. */
+  scheduledAt?: Date | null;
 }
 
 export async function insertRequestedRide(db: Db, r: NewRide): Promise<string> {
@@ -225,13 +274,14 @@ export async function insertRequestedRide(db: Db, r: NewRide): Promise<string> {
     INSERT INTO rides (customer_id, vehicle_type_id, service_area_id, service_type,
                        pickup_location, drop_location, pickup_address, drop_address,
                        estimated_distance_m, estimated_duration_s, estimated_fare_paise, discount_paise,
-                       fare_breakdown, fare_rule_id, coupon_id, ride_status, payment_method, idempotency_key)
+                       fare_breakdown, fare_rule_id, coupon_id, ride_status, scheduled_at, payment_method, idempotency_key)
     VALUES (${r.customerId}, ${r.vehicleTypeId}, ${r.serviceAreaId}, ${r.serviceType},
             ST_SetSRID(ST_MakePoint(${r.pickup.lng}, ${r.pickup.lat}), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${r.drop.lng}, ${r.drop.lat}), 4326)::geography,
             ${r.pickup.address}, ${r.drop.address},
             ${r.distanceMeters}, ${r.durationSeconds}, ${r.fare.farePaise}, ${r.discountPaise},
-            ${JSON.stringify(r.fare)}::jsonb, ${r.fareRuleId}, ${r.couponId}, 'REQUESTED', ${r.paymentMethod}, ${r.idempotencyKey})
+            ${JSON.stringify(r.fare)}::jsonb, ${r.fareRuleId}, ${r.couponId},
+            ${r.scheduledAt ? 'SCHEDULED' : 'REQUESTED'}, ${r.scheduledAt?.toISOString() ?? null}, ${r.paymentMethod}, ${r.idempotencyKey})
     RETURNING id`);
   return (rows[0] as { id: string }).id;
 }

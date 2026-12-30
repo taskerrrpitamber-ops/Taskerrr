@@ -12,6 +12,7 @@ import {
   createDispatcher,
   type DispatchScheduler,
   type Dispatcher,
+  type DispatcherConfig,
 } from '../src/modules/dispatch/dispatcher.ts';
 import { findDriverForDispatch } from '../src/modules/drivers/drivers.repository.ts';
 import { geoKey, lastSeenKey } from '../src/modules/presence/keys.ts';
@@ -55,9 +56,12 @@ function fakeScheduler() {
   return { calls, scheduler };
 }
 
-function makeDispatcher(scheduler: DispatchScheduler): Dispatcher {
+function makeDispatcher(
+  scheduler: DispatchScheduler,
+  config?: Partial<DispatcherConfig>,
+): Dispatcher {
   const dispatch = createDispatchService({ pool: t.pool });
-  return createDispatcher({ pool: t.pool, redis: t.redis, dispatch, scheduler });
+  return createDispatcher({ pool: t.pool, redis: t.redis, dispatch, scheduler, config });
 }
 
 async function offerDriverIds(rideId: string, status = 'PENDING') {
@@ -213,17 +217,26 @@ describe('dispatch rounds (plan §5.2, loop rules B3)', () => {
     expect(calls).toContain(`fire:${ride.id}:1:0`);
   });
 
-  it('the watchdog ends searches older than 3 minutes', async () => {
+  it('the watchdog ends searches older than 3 minutes, timed from when the search started', async () => {
     const c = await makeCustomer(t);
     const { ride } = await bookRide(t, c.token);
+    const status = async () =>
+      (await t.pool.query('SELECT ride_status FROM rides WHERE id = $1', [ride.id])).rows[0]
+        .ride_status;
+    // Booked long ago (a scheduled ride, or a re-search after a driver cancel) is not a long search.
     await t.pool.query(
       "UPDATE rides SET requested_at = NOW() - INTERVAL '4 minutes' WHERE id = $1",
       [ride.id],
     );
-    const result = await makeDispatcher(fakeScheduler().scheduler).watchdog();
+    await makeDispatcher(fakeScheduler().scheduler).watchdog();
+    expect(await status()).toBe('SEARCHING');
+    // History rows are append-only, so their time can't be moved back: a 1 s limit stands in for 3 minutes.
+    await new Promise((r) => setTimeout(r, 1_100));
+    const result = await makeDispatcher(fakeScheduler().scheduler, {
+      searchingMaxSec: 1,
+    }).watchdog();
     expect(result.endedSearches).toBeGreaterThanOrEqual(1);
-    const { rows } = await t.pool.query('SELECT ride_status FROM rides WHERE id = $1', [ride.id]);
-    expect(rows[0].ride_status).toBe('NO_DRIVER_FOUND');
+    expect(await status()).toBe('NO_DRIVER_FOUND');
   });
 });
 

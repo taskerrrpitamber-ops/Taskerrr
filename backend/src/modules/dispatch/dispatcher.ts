@@ -212,10 +212,17 @@ export function createDispatcher(deps: {
      * reported for admins and never auto-retried. At most 100 rides per run (B7).
      */
     async watchdog(): Promise<{ endedSearches: number; alerts: number }> {
+      // Timed from when the ride last entered SEARCHING, not from booking: a scheduled ride or one re-searched
+      // after a driver cancel starts a fresh search.
       const { rows: stuck } = await db.execute<{ id: string }>(sql`
-        SELECT id FROM rides WHERE ride_status = 'SEARCHING'
-          AND requested_at < NOW() - make_interval(secs => ${config.searchingMaxSec})
-        ORDER BY requested_at LIMIT 100`);
+        SELECT r.id FROM rides r
+        CROSS JOIN LATERAL (
+          SELECT max(h.created_at) AS since FROM ride_status_history h
+          WHERE h.ride_id = r.id AND h.new_status = 'SEARCHING'
+        ) s
+        WHERE r.ride_status = 'SEARCHING'
+          AND COALESCE(s.since, r.requested_at) < NOW() - make_interval(secs => ${config.searchingMaxSec})
+        ORDER BY COALESCE(s.since, r.requested_at) LIMIT 100`);
       let endedSearches = 0;
       for (const { id } of stuck) {
         const result = await withTransaction(pool, async (client) => {

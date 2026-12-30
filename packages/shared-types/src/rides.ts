@@ -57,6 +57,8 @@ export interface Ride {
   searchRound: number;
   driver: AssignedDriver | null;
   requestedAt: string;
+  /** Set for a booking made for later (Phase 8, Q55); the driver search starts 15 minutes before it. */
+  scheduledAt: string | null;
   acceptedAt: string | null;
   arrivedAt: string | null;
   startedAt: string | null;
