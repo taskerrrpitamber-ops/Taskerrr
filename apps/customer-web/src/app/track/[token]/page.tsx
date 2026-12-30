@@ -44,8 +44,8 @@ function Tracker({ token }: { token: string }) {
   }, [token, ended]);
 
   if (ended)
-    return <p className="text-zinc-600">This trip has ended or the link is no longer valid.</p>;
-  if (!trip) return <p className="text-zinc-500">Loading…</p>;
+    return <p className="text-muted">This trip has ended or the link is no longer valid.</p>;
+  if (!trip) return <p className="text-muted">Loading…</p>;
   return (
     <div className="space-y-2">
       <p className="text-xl font-semibold">{LABELS[trip.status] ?? trip.status}</p>
@@ -55,10 +55,10 @@ function Tracker({ token }: { token: string }) {
           <span className="font-mono font-semibold">{trip.vehicle.registrationNumber}</span>
         </p>
       ) : null}
-      {trip.dropAddress ? <p className="text-zinc-600">Going to: {trip.dropAddress}</p> : null}
+      {trip.dropAddress ? <p className="text-muted">Going to: {trip.dropAddress}</p> : null}
       {trip.driverLocation ? (
         <a
-          className="text-teal-700 underline"
+          className="text-gold-text underline"
           target="_blank"
           rel="noreferrer"
           href={`https://www.openstreetmap.org/?mlat=${trip.driverLocation.lat}&mlon=${trip.driverLocation.lng}#map=16/${trip.driverLocation.lat}/${trip.driverLocation.lng}`}
@@ -66,7 +66,7 @@ function Tracker({ token }: { token: string }) {
           See the driver&apos;s current location on a map
         </a>
       ) : null}
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-muted">
         Updated {new Date(trip.updatedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}
       </p>
     </div>
@@ -81,9 +81,11 @@ function TrackerFromUrl() {
 export default function TrackPage() {
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">Taskerrr trip</h1>
+      <h1 className="text-2xl tracking-[0.2em] text-navy">TASKERRR</h1>
+      <div className="h-0.5 w-12 bg-gold" />
+      <p className="text-sm text-muted">A trip shared with you</p>
       {/* Cache Components: URL data must be read inside a Suspense boundary. */}
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <TrackerFromUrl />
       </Suspense>
     </main>

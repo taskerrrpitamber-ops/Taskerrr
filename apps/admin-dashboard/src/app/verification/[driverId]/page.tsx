@@ -19,10 +19,10 @@ const LABELS: Record<DocumentType, string> = {
 function Status({ value }: { value: string }) {
   const color =
     value === 'APPROVED'
-      ? 'text-teal-700'
+      ? 'text-gold-text'
       : value === 'PENDING'
         ? 'text-amber-700'
-        : 'text-red-700';
+        : 'text-danger';
   return <span className={`text-sm font-medium ${color}`}>{value}</span>;
 }
 
@@ -61,15 +61,15 @@ function Detail({ driverId }: { driverId: string }) {
     }
   }
 
-  if (driver.isPending) return <p className="text-zinc-500">Loading…</p>;
-  if (driver.error) return <p className="text-red-700">{errorMessage(driver.error)}</p>;
+  if (driver.isPending) return <p className="text-muted">Loading…</p>;
+  if (driver.error) return <p className="text-danger">{errorMessage(driver.error)}</p>;
   const d = driver.data;
 
   const docRow = (doc: DriverDocument) => (
     <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div>
         <p className="font-medium">{LABELS[doc.documentType]}</p>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           <Status value={doc.verificationStatus} />
           {doc.expiryDate ? ` · expires ${doc.expiryDate}` : ''}
           {doc.rejectionReason ? ` · ${doc.rejectionReason}` : ''}
@@ -108,7 +108,7 @@ function Detail({ driverId }: { driverId: string }) {
           {d.isBlocked ? ' · BLOCKED' : ''}
         </p>
         {d.rejectionReason ? (
-          <p className="text-sm text-red-700">Rejected: {d.rejectionReason}</p>
+          <p className="text-sm text-danger">Rejected: {d.rejectionReason}</p>
         ) : null}
         {d.verificationStatus === 'PENDING' ? (
           <div className="pt-2">
@@ -125,21 +125,21 @@ function Detail({ driverId }: { driverId: string }) {
             />
           </div>
         ) : null}
-        {review.error ? <p className="text-sm text-red-700">{errorMessage(review.error)}</p> : null}
+        {review.error ? <p className="text-sm text-danger">{errorMessage(review.error)}</p> : null}
       </section>
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Driver documents</h2>
         <ul>{d.documents.filter((doc) => !doc.vehicleId).map(docRow)}</ul>
         {d.documents.filter((doc) => !doc.vehicleId).length === 0 ? (
-          <p className="text-sm text-zinc-500">None uploaded yet.</p>
+          <p className="text-sm text-muted">None uploaded yet.</p>
         ) : null}
       </section>
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Vehicles</h2>
         {d.vehicles.length === 0 ? (
-          <p className="text-sm text-zinc-500">No vehicle added yet.</p>
+          <p className="text-sm text-muted">No vehicle added yet.</p>
         ) : null}
         {d.vehicles.map((v) => (
           <div key={v.id} className="rounded border p-4">
@@ -170,7 +170,7 @@ function Detail({ driverId }: { driverId: string }) {
       <section>
         <h2 className="mb-2 text-lg font-semibold">Still blocking go-online</h2>
         {d.onlineBlockers.length === 0 ? (
-          <p className="text-sm text-teal-700">
+          <p className="text-sm text-gold-text">
             Nothing. This driver can go online once Phase 4 ships.
           </p>
         ) : (
@@ -197,7 +197,7 @@ export default function DriverVerificationPage() {
   // Cache Components: URL data must be read inside a Suspense boundary.
   return (
     <AdminGate>
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <DetailFromUrl />
       </Suspense>
     </AdminGate>

@@ -121,6 +121,10 @@ It has a customer app and a driver app (React Native + Expo), a customer website
   cars, 4.8 stars over 50 rated rides, checked at go-online and in every dispatch round), "chauffeur" wording in
   notifications and the customer ride screen, Royal listed first in booking. Test zones get a Royal fare
   (fixtures).
+- Premium look for the web apps (2026-12-29): the same palette as Tailwind theme tokens in each app's
+  `globals.css` (navy, champagne, gold, ivory, serif headings; mirrors mobile-shared `colors`), wordmarks on the
+  website home, trip-tracking page and admin sign-in/header. Checked with headless Chrome screenshots.
+  Committed and pushed. Next: Phase 8 slice A (scheduled bookings).
 - Admin: `pnpm --filter @taskerrr/backend grant-admin -- --phone <number>` (role applies from next login).
 - Worker: `pnpm --filter @taskerrr/backend worker` (dispatch rounds, presence sweep every 30 s, ride watchdog every minute, daily document expiry).
 - Setup (owner, once): `corepack enable` (so `pnpm` and Turbo work), then `cp .env.example backend/.env`.

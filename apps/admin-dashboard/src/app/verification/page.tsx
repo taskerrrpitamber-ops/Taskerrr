@@ -29,15 +29,15 @@ function Queue() {
           <button
             key={s}
             onClick={() => setStatus(s)}
-            className={`rounded-full border px-3 py-1 text-sm ${s === status ? 'bg-teal-700 text-white' : ''}`}
+            className={`rounded-full border px-3 py-1 text-sm ${s === status ? 'bg-navy text-champagne' : ''}`}
           >
             {s.charAt(0) + s.slice(1).toLowerCase()}
           </button>
         ))}
       </div>
-      {queue.error ? <p className="text-red-700">{errorMessage(queue.error)}</p> : null}
+      {queue.error ? <p className="text-danger">{errorMessage(queue.error)}</p> : null}
       <table className="w-full text-left text-sm">
-        <thead className="border-b text-zinc-500">
+        <thead className="border-b text-muted">
           <tr>
             <th className="py-2">Driver</th>
             <th>Phone</th>
@@ -48,9 +48,9 @@ function Queue() {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.driverId} className="border-b hover:bg-zinc-50">
+            <tr key={r.driverId} className="border-b hover:bg-surface-alt">
               <td className="py-2">
-                <a className="text-teal-700 underline" href={`/verification/${r.driverId}`}>
+                <a className="text-gold-text underline" href={`/verification/${r.driverId}`}>
                   {r.fullName ?? 'No name yet'}
                 </a>
               </td>
@@ -62,9 +62,9 @@ function Queue() {
           ))}
         </tbody>
       </table>
-      {queue.isPending ? <p className="mt-4 text-zinc-500">Loading…</p> : null}
+      {queue.isPending ? <p className="mt-4 text-muted">Loading…</p> : null}
       {queue.isSuccess && rows.length === 0 ? (
-        <p className="mt-4 text-zinc-500">Nothing here.</p>
+        <p className="mt-4 text-muted">Nothing here.</p>
       ) : null}
       {queue.hasNextPage ? (
         <button

@@ -29,13 +29,15 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="mx-auto mt-24 flex w-full max-w-sm flex-col gap-3">
-      <h1 className="text-2xl font-semibold">Taskerrr Admin</h1>
+      <h1 className="pl-[0.3em] text-center text-2xl tracking-[0.3em] text-navy">TASKERRR</h1>
+      <div className="mx-auto h-0.5 w-14 bg-gold" />
+      <p className="text-center text-sm text-muted italic">Operations dashboard</p>
       <label className="text-sm font-medium" htmlFor="phone">
         Mobile number
       </label>
       <input
         id="phone"
-        className="rounded border px-3 py-2"
+        className="rounded-lg border bg-surface px-3 py-2"
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         disabled={sent}
@@ -48,7 +50,7 @@ function LoginForm() {
           </label>
           <input
             id="code"
-            className="rounded border px-3 py-2"
+            className="rounded-lg border bg-surface px-3 py-2"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             inputMode="numeric"
@@ -57,11 +59,11 @@ function LoginForm() {
           />
         </>
       ) : null}
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
       <button
         type="submit"
         disabled={busy}
-        className="rounded bg-teal-700 px-4 py-2 font-medium text-white disabled:opacity-60"
+        className="rounded bg-navy px-4 py-2 font-medium text-champagne disabled:opacity-60"
       >
         {busy ? 'Please wait…' : sent ? 'Log in' : 'Send code'}
       </button>
@@ -72,7 +74,7 @@ function LoginForm() {
 /** Every admin page sits behind this: logged in AND holding the ADMIN role (the API checks again). */
 export function AdminGate({ children }: { children: ReactNode }) {
   const { status, isAdmin, user, logout } = useAdminSession();
-  if (status === 'loading') return <p className="p-8 text-zinc-500">Loading…</p>;
+  if (status === 'loading') return <p className="p-8 text-muted">Loading…</p>;
   if (status === 'signedOut') return <LoginForm />;
   if (!isAdmin) {
     return (
@@ -81,7 +83,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
           This account ({user?.phone.slice(-4) ? `••••${user.phone.slice(-4)}` : 'unknown'}) is not
           an admin.
         </p>
-        <button className="text-teal-700 underline" onClick={() => void logout()}>
+        <button className="text-gold-text underline" onClick={() => void logout()}>
           Log out
         </button>
       </div>
@@ -89,11 +91,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
   }
   return (
     <div className="min-h-full">
-      <header className="flex items-center justify-between border-b px-6 py-3">
-        <a href="/verification" className="font-semibold">
-          Taskerrr Admin
+      <header className="flex items-center justify-between border-b bg-navy px-6 py-3 text-champagne">
+        <a href="/verification" className="font-display tracking-[0.3em]">
+          TASKERRR <span className="text-sm tracking-normal text-gold">· Admin</span>
         </a>
-        <button className="text-sm text-teal-700 underline" onClick={() => void logout()}>
+        <button className="text-sm text-champagne underline" onClick={() => void logout()}>
           Log out
         </button>
       </header>

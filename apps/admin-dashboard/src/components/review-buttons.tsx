@@ -24,7 +24,7 @@ export function ReviewButtons({
         <button
           disabled={busy || reason.trim().length < 3}
           onClick={() => onReview('REJECT', reason.trim())}
-          className="rounded bg-red-700 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="rounded bg-danger px-3 py-1 text-sm text-white disabled:opacity-50"
         >
           Reject
         </button>
@@ -39,14 +39,14 @@ export function ReviewButtons({
       <button
         disabled={busy}
         onClick={() => onReview('APPROVE')}
-        className="rounded bg-teal-700 px-3 py-1 text-sm text-white disabled:opacity-50"
+        className="rounded bg-navy px-3 py-1 text-sm text-champagne disabled:opacity-50"
       >
         Approve
       </button>
       <button
         disabled={busy}
         onClick={() => setRejecting(true)}
-        className="rounded border border-red-700 px-3 py-1 text-sm text-red-700 disabled:opacity-50"
+        className="rounded border border-danger px-3 py-1 text-sm text-danger disabled:opacity-50"
       >
         Reject…
       </button>

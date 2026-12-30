@@ -128,6 +128,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 30,
     letterSpacing: 6,
+    // Letter spacing also follows the last letter; matching padding keeps the mark centred.
+    paddingLeft: 6,
     color: colors.accent,
   },
   rule: { width: 56, height: 2, backgroundColor: colors.gold },
